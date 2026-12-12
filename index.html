@@ -1,0 +1,3493 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Adhu Path - e-Pustakalay</title>
+
+  <!-- PWA Standalone Configuration -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#f7faf9">
+  <meta name="apple-mobile-web-app-title" content="Adhu Path">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <!-- PDF.js & EPUB.js CDN Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
+
+  <style>
+    /* ===== THEME VARIABLES ===== */
+    :root {
+      --teal-primary: #00796b;
+      --teal-dark: #004d40;
+      --teal-light: #4db6ac;
+      --teal-soft: #e0f2f1;
+      --bg-color: #f7faf9;
+      --card-bg: #ffffff;
+      --text-main: #192a27;
+      --text-muted: #5a736e;
+      --border-color: rgba(0, 121, 107, 0.12);
+      --nav-bg: #ffffff;
+      --header-bg: #00796b;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 6px 18px rgba(0, 77, 64, 0.08);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+
+    [data-theme="dark"] {
+      --teal-primary: #00897b;
+      --teal-dark: #004d40;
+      --teal-light: #80cbc4;
+      --teal-soft: #132e2b;
+      --bg-color: #121817;
+      --card-bg: #1c2523;
+      --text-main: #e8f5e9;
+      --text-muted: #8aa6a0;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --nav-bg: #161e1c;
+      --header-bg: #162421;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      padding-bottom: 75px;
+    }
+
+    /* ===== TOP APP BAR ===== */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: var(--header-bg);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .menu-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px;
+    }
+
+    .menu-btn span {
+      display: block;
+      width: 22px;
+      height: 2.5px;
+      background-color: #ffffff;
+      border-radius: 2px;
+    }
+
+    .search-wrapper {
+      flex: 1;
+      position: relative;
+    }
+
+    .search-wrapper input {
+      width: 100%;
+      padding: 9px 16px 9px 38px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background-color: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-wrapper input::placeholder {
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .search-wrapper input:focus {
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      border-color: var(--teal-light);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 17px;
+      height: 17px;
+      fill: rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+    }
+
+    .search-wrapper input:focus ~ .search-icon {
+      fill: var(--teal-primary);
+    }
+
+    /* ===== DRAWER / SIDEBAR ===== */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.25s ease;
+    }
+
+    .drawer-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: -300px;
+      width: 280px;
+      background: var(--card-bg);
+      z-index: 201;
+      transition: 0.3s cubic-bezier(0.1, 0.9, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 4px 0 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .drawer.open {
+      left: 0;
+    }
+
+    .drawer-header {
+      background: var(--teal-dark);
+      color: #ffffff;
+      padding: 24px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-header h3 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .drawer-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .drawer-group-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .drawer-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--bg-color);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .drawer-btn:active {
+      background: var(--teal-soft);
+    }
+
+    .drawer-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
+    /* ===== MAIN CONTENT WRAPPER ===== */
+    .tab-content {
+      display: none;
+      flex: 1;
+      padding: 16px;
+      max-width: 1280px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--teal-primary);
+      margin: 18px 0 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ===== RECENT BOOKS WIDGET (MAX 2) ===== */
+    .recent-section {
+      margin-bottom: 16px;
+    }
+
+    .recent-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .recent-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+    }
+
+    .recent-card img {
+      width: 50px;
+      height: 70px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: var(--teal-soft);
+      flex-shrink: 0;
+    }
+
+    .recent-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .recent-info .title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .recent-progress-bar {
+      height: 5px;
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 8px 0 4px 0;
+    }
+
+    [data-theme="dark"] .recent-progress-bar {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .recent-progress-fill {
+      height: 100%;
+      background: var(--teal-primary);
+      border-radius: 10px;
+    }
+
+    .recent-info .meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ===== BOOK GRID (RESPONSIVE) ===== */
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .books-grid {
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 20px;
+      }
+    }
+
+    .book-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      position: relative;
+      border: 1px solid var(--border-color);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .book-card:active {
+      transform: scale(0.97);
+    }
+
+    .cover-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      background: var(--teal-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0, 77, 64, 0.85);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 6px;
+      border-radius: 4px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Favourite Heart Icon */
+    .fav-btn {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(0, 0, 0, 0.45);
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      z-index: 2;
+    }
+
+    .fav-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: #ffffff;
+      stroke-width: 2;
+      transition: fill 0.2s ease, stroke 0.2s ease, transform 0.2s ease;
+    }
+
+    .fav-btn.active svg {
+      fill: #e53935;
+      stroke: #e53935;
+      transform: scale(1.1);
+    }
+
+    .book-info {
+      padding: 10px;
+    }
+
+    .book-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+
+    .book-author {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ===== YOU TAB (HISTORY & DOWNLOADS) ===== */
+    .history-carousel {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 4px 2px 14px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .history-carousel::-webkit-scrollbar {
+      display: none;
+    }
+    .history-card {
+      flex: 0 0 130px;
+      width: 130px;
+      background: var(--card-bg);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+    }
+    .history-card .cover-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      background: var(--teal-soft);
+      overflow: hidden;
+    }
+    .history-card .progress-line {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(0,0,0,0.25);
+      z-index: 3;
+    }
+    .history-card .progress-fill {
+      height: 100%;
+      background: var(--teal-primary);
+    }
+    .history-card-info {
+      padding: 8px;
+    }
+    .history-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+    .history-card-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .you-download-tile {
+      background: var(--card-bg);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .you-dl-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .you-dl-count {
+      background: var(--teal-soft);
+      color: var(--teal-primary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 12px;
+    }
+    .you-dl-list {
+      display: none;
+      margin-top: 12px;
+    }
+    .you-dl-list.open {
+      display: block;
+    }
+
+    /* ===== BOTTOM NAVIGATION ===== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: var(--nav-bg);
+      display: flex;
+      border-top: 1px solid var(--border-color);
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.04);
+      z-index: 99;
+    }
+
+    .nav-tab {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .nav-tab svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+
+    .nav-tab.active {
+      color: var(--teal-primary);
+      font-weight: 700;
+    }
+
+    /* ===== IN-APP READER ===== */
+    .reader-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #181c1b;
+      z-index: 1000;
+      flex-direction: column;
+    }
+
+    .reader-modal.active {
+      display: flex;
+    }
+
+    .reader-header {
+      background: #101413;
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .reader-header span {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 75%;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .reader-stage {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: auto;
+      background: #202624;
+      position: relative;
+    }
+
+    #pdfCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+
+    #epubArea {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+    }
+
+    .reader-footer {
+      background: #101413;
+      color: #ffffff;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .nav-btn {
+      background: var(--teal-primary);
+      border: none;
+      color: #ffffff;
+      padding: 8px 18px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .nav-btn:disabled {
+      background: #3f4e4b;
+      opacity: 0.5;
+    }
+
+    .page-info {
+      font-size: 13px;
+      color: #a4bab5;
+    }
+
+    /* ===== FIXES / ADDITIONS ===== */
+    body, .drawer, .bottom-nav, .drawer-btn { transition: background-color 0.25s ease, color 0.25s ease; }
+    body { padding-bottom: calc(75px + env(safe-area-inset-bottom, 0px)); }
+    .top-header { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+    .bottom-nav { height: calc(60px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+    .chip-row { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
+    .chip { border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .chip.active { background: var(--teal-primary); color: #ffffff; border-color: var(--teal-primary); }
+
+    .cover-ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; text-align: center; font-size: 30px; color: var(--teal-primary); z-index: 0; }
+    .cover-ph small { font-size: 11px; font-weight: 600; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+    .cover-img { position: relative; z-index: 1; }
+    .badge { z-index: 2; }
+    .mini-ph { display: flex; align-items: center; justify-content: center; background: var(--teal-soft); border-radius: 6px; font-size: 22px; flex-shrink: 0; }
+    .recent-card .mini-ph { width: 50px; height: 70px; }
+
+    .reader-header { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+    .reader-header span { max-width: none; flex: 1; min-width: 0; padding-right: 8px; }
+    .reader-tools { display: flex; align-items: center; gap: 4px; }
+    .tool-btn { background: rgba(255, 255, 255, 0.1); border: none; color: #ffffff; width: 34px; height: 34px; border-radius: 8px; font-size: 18px; cursor: pointer; }
+    .reader-stage { justify-content: flex-start; align-items: flex-start; overscroll-behavior: contain; }
+    #pdfCanvas { margin: auto; max-width: none; max-height: none; flex-shrink: 0; }
+    #epubArea { align-self: stretch; }
+    .reader-footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+    .page-info { cursor: pointer; }
+
+    /* ===== V3: POWER MENU, DETAIL, DOWNLOAD, READER PANEL ===== */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 42px; height: 42px; border: 4px solid rgba(255, 255, 255, 0.2); border-top-color: #4db6ac; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    .spinner-sm { width: 18px; height: 18px; border: 3px solid rgba(255, 255, 255, 0.3); border-top-color: #ffffff; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+
+    /* Power button */
+    .power-btn { background: none; border: none; cursor: pointer; padding: 6px; display: flex; align-items: center; justify-content: center; }
+    .power-btn svg { width: 24px; height: 24px; fill: none; stroke: #ffffff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .popup-backdrop { display: none; position: fixed; inset: 0; z-index: 299; }
+    .popup-backdrop.open { display: block; }
+    .popup-menu { display: none; position: fixed; top: calc(54px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 300; min-width: 250px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: 6px; }
+    .popup-menu.open { display: block; }
+    .popup-info { font-size: 12px; color: var(--text-muted); padding: 8px 12px 6px; border-bottom: 1px solid var(--border-color); margin-bottom: 4px; }
+    .popup-item { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text-main); font-size: 14px; padding: 12px; border-radius: var(--radius-sm); cursor: pointer; }
+    .popup-item:active { background: var(--teal-soft); }
+    .popup-item.danger { color: #e53935; }
+
+    /* Dialog */
+    .dialog-backdrop { display: none; position: fixed; inset: 0; z-index: 1500; background: rgba(0, 0, 0, 0.55); align-items: center; justify-content: center; padding: 24px; }
+    .dialog-backdrop.open { display: flex; }
+    .dialog { background: var(--card-bg); color: var(--text-main); width: 100%; max-width: 360px; border-radius: var(--radius-lg); padding: 22px 20px 16px; box-shadow: var(--shadow-md); }
+    .dialog h4 { font-size: 17px; margin-bottom: 8px; }
+    .dialog p { font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .btn-ghost, .btn-danger { border: none; padding: 10px 16px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-ghost { background: transparent; color: var(--text-main); }
+    .btn-danger { background: #e53935; color: #ffffff; }
+
+    /* Toast */
+    .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(20px); background: rgba(20, 20, 20, 0.92); color: #ffffff; padding: 10px 18px; border-radius: 22px; font-size: 13px; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; max-width: 88%; text-align: center; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Exit screen */
+    .exit-screen { display: none; position: fixed; inset: 0; z-index: 3000; background: var(--bg-color); align-items: center; justify-content: center; padding: 24px; }
+    .exit-screen.open { display: flex; }
+    .exit-card { text-align: center; max-width: 340px; color: var(--text-main); }
+    .exit-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--teal-primary); color: #ffffff; font-size: 32px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+    .exit-card h3 { margin-bottom: 10px; }
+    .exit-card p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 8px; }
+    .exit-card .exit-sub { font-weight: 600; color: var(--text-main); margin-bottom: 18px; }
+
+    /* Download tick on cards */
+    .dl-tick { position: absolute; bottom: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: #2e7d32; color: #ffffff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; z-index: 3; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+
+    /* Buttons shared */
+    .btn-primary { width: 100%; background: var(--teal-primary); color: #ffffff; border: none; padding: 15px; font-size: 16px; font-weight: 600; border-radius: var(--radius-md); cursor: pointer; }
+    .btn-primary:active { opacity: 0.85; }
+    .btn-secondary { background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color); padding: 13px 10px; font-size: 14px; font-weight: 600; border-radius: var(--radius-md); cursor: pointer; }
+
+    /* Book detail */
+    .detail-modal { display: none; position: fixed; inset: 0; z-index: 900; background: var(--bg-color); color: var(--text-main); flex-direction: column; }
+    .detail-modal.active { display: flex; }
+    .detail-bar { display: flex; align-items: center; gap: 10px; background: var(--header-bg); color: #ffffff; padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+    .detail-bar span { font-size: 16px; font-weight: 600; }
+    .detail-back { background: none; border: none; color: #ffffff; font-size: 24px; cursor: pointer; padding: 2px 8px; }
+    .detail-scroll { flex: 1; overflow-y: auto; padding: 22px 20px 12px; text-align: center; }
+    .detail-cover { position: relative; width: min(58vw, 240px); aspect-ratio: 2 / 3; margin: 0 auto 18px; border-radius: var(--radius-md); overflow: hidden; background: var(--teal-soft); box-shadow: var(--shadow-md); }
+    .detail-title { font-size: 20px; line-height: 1.35; margin-bottom: 6px; word-break: break-word; }
+    .detail-author { font-size: 14px; color: var(--text-muted); margin-bottom: 14px; }
+    .detail-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+    .tag { background: var(--teal-soft); color: var(--teal-primary); font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 14px; }
+    .tag.ok { background: #e8f5e9; color: #2e7d32; }
+    [data-theme="dark"] .tag { color: var(--teal-light); }
+    [data-theme="dark"] .tag.ok { background: #1b3a1f; color: #81c784; }
+    .detail-progress { font-size: 13px; color: var(--text-muted); }
+    .detail-progress .bar { height: 6px; background: rgba(0, 0, 0, 0.08); border-radius: 10px; overflow: hidden; max-width: 260px; margin: 0 auto 6px; }
+    [data-theme="dark"] .detail-progress .bar { background: rgba(255, 255, 255, 0.1); }
+    .detail-progress .bar > div { height: 100%; background: var(--teal-primary); }
+    .detail-actions { padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--bg-color); border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 10px; }
+    .detail-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #detailDownload { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    #detailDownload .dl-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(0, 121, 107, 0.25); transition: width 0.2s ease; }
+    #detailDownload .dl-label { position: relative; display: flex; align-items: center; gap: 8px; }
+    #detailDownload.done { background: #e8f5e9; color: #2e7d32; border-color: #a5d6a7; }
+    [data-theme="dark"] #detailDownload.done { background: #1b3a1f; color: #81c784; border-color: #2e5a33; }
+    #detailDownload .spinner-sm { border-color: rgba(0, 121, 107, 0.3); border-top-color: var(--teal-primary); }
+    #detailFav.on { background: #fdecea; color: #c62828; border-color: #ef9a9a; }
+    [data-theme="dark"] #detailFav.on { background: #3a1b1b; color: #ef9a9a; border-color: #5a2e2e; }
+
+    /* Reader: loaders, hide bars, rotate */
+    .reader-header, .reader-footer { position: relative; z-index: 5; }
+    .reader-modal.chrome-hidden .reader-header, .reader-modal.chrome-hidden .reader-footer { display: none; }
+    .reader-loading { display: none; position: absolute; inset: 0; z-index: 4; background: rgba(16, 20, 19, 0.72); flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #ffffff; font-size: 14px; }
+    .reader-loading.show { display: flex; }
+    .page-spinner { display: none; position: absolute; top: 12px; right: 12px; z-index: 4; background: rgba(0, 0, 0, 0.55); padding: 8px; border-radius: 50%; }
+    .page-spinner.show { display: flex; }
+    .tint-overlay { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+    .reader-modal.rot90 { inset: auto; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
+    #readerStage { -webkit-user-select: none; user-select: none; }
+
+    /* Accessibility panel */
+    .a11y-backdrop { display: none; position: absolute; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.4); }
+    .a11y-backdrop.open { display: block; }
+    .a11y-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78%; overflow-y: auto; z-index: 20; background: #1b2120; color: #ffffff; border-radius: 18px 18px 0 0; padding: 16px 18px calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateY(105%); transition: transform 0.25s ease; }
+    .a11y-panel.open { transform: none; }
+    .a11y-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 16px; }
+    .a11y-head button { background: none; border: none; color: #ffffff; font-size: 20px; cursor: pointer; padding: 4px 8px; }
+    .a11y-row { margin-bottom: 16px; }
+    .a11y-label { font-size: 13px; color: #a4bab5; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .stepper { display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.07); border-radius: 12px; padding: 4px; }
+    .stepper button { width: 54px; height: 40px; border: none; background: rgba(255, 255, 255, 0.1); color: #ffffff; font-size: 22px; border-radius: 9px; cursor: pointer; }
+    .stepper span { font-size: 15px; font-weight: 600; }
+    .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .swatch { height: 56px; border-radius: 12px; border: 2px solid transparent; font-size: 18px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+    .swatch small { font-size: 10px; font-weight: 500; margin-top: 2px; }
+    .swatch.active { border-color: #4db6ac; box-shadow: 0 0 0 2px rgba(77, 182, 172, 0.4); }
+    .font-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .a11y-panel .chip { background: rgba(255, 255, 255, 0.07); color: #ffffff; border-color: rgba(255, 255, 255, 0.12); }
+    .a11y-panel .chip.active { background: var(--teal-primary); border-color: var(--teal-primary); }
+    .a11y-panel input[type="range"] { width: 100%; accent-color: #4db6ac; }
+    .a11y-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .a11y-actions .btn-secondary { flex: 1; background: rgba(255, 255, 255, 0.08); color: #ffffff; border-color: rgba(255, 255, 255, 0.14); }
+    .reader-modal[data-fmt="pdf"] .epub-only { display: none; }
+    .tool-btn { font-size: 15px; font-weight: 700; width: 38px; }
+    .reader-modal.rot90 .reader-header { padding-top: 10px; }
+    .reader-modal.rot90 .reader-footer { padding-bottom: 10px; }
+
+    /* ===== V4 ===== */
+    @font-face { font-family: 'Noto Serif Devanagari'; src: url('fonts/NotoSerifDevanagari.ttf') format('truetype'); font-weight: 400 700; font-style: normal; font-display: swap; }
+
+    /* Back button (cross ki jagah) */
+    .reader-header { justify-content: flex-start; gap: 8px; }
+    .back-btn { background: rgba(255, 255, 255, 0.1); border: none; color: #ffffff; width: 40px; height: 36px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; }
+    .back-btn svg { width: 22px; height: 22px; }
+    .reader-header span { padding-right: 0; }
+
+    /* EPUB: bar kitab ke upar tairte hain, kitab ka naap kabhi nahi badalta (isliye lines idhar-udhar nahi hoti) */
+    .reader-modal[data-fmt="epub"] .reader-header { position: absolute; top: 0; left: 0; right: 0; }
+    .reader-modal[data-fmt="epub"] .reader-footer { position: absolute; bottom: 0; left: 0; right: 0; }
+    .reader-modal[data-fmt="epub"] .reader-stage { position: absolute; inset: 0; box-sizing: border-box; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
+
+    /* Loader: radd / galti */
+    #readerLoadingText { padding: 0 28px; text-align: center; line-height: 1.55; }
+    .reader-loading .nav-btn { margin-top: 6px; background: rgba(255, 255, 255, 0.14); }
+    .reader-loading.failed { background: rgba(16, 20, 19, 0.96); }
+    .reader-loading.failed .spinner { display: none; }
+    .reader-loading.failed .nav-btn { background: var(--teal-primary); }
+
+    /* ===== V5: neeche ek bar (left: progress, right: back), tap se page badalna ===== */
+    #prevBtn, #nextBtn { display: none; }          /* swipe / tap ke liye andar maujood, dikhte nahi */
+    .reader-footer { justify-content: space-between; gap: 10px; padding-top: 12px; }
+    .bar-progress { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: rgba(255, 255, 255, 0.1); }
+    .bar-progress i { display: block; height: 100%; width: 0; background: #4db6ac; transition: width 0.2s; }
+    .reader-footer .page-info { padding: 8px 2px; font-size: 13px; white-space: nowrap; }
+    .bar-mid { flex: 1; align-self: stretch; min-height: 40px; cursor: pointer; }
+    .reader-footer .back-btn { width: 44px; height: 38px; }
+
+    /* ===== V6: X-plore jaisa neeche ka hissa: upar pannon ki chhoti tasveerein, neeche 3 khane ===== */
+    .reader-footer, .reader-modal.rot90 .reader-footer { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; padding: 0; }
+    .reader-modal[data-fmt="epub"] .reader-footer { background: rgba(16, 20, 19, 0.94); }
+    .thumb-strip { position: relative; display: flex; gap: 8px; align-items: flex-start; overflow-x: auto; overflow-y: hidden; padding: 8px 10px; height: 100px; box-sizing: border-box; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; touch-action: pan-x; }
+    .thumb-strip::-webkit-scrollbar { display: none; }
+    .thumb-strip.empty { display: none; }
+    .thumb-strip.chapters { height: 56px; align-items: center; }
+    .thumb { flex: 0 0 auto; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; background: none; border: none; padding: 0; color: #a4bab5; font-size: 10px; font-family: inherit; }
+    .thumb .ph, .thumb canvas { width: 56px; height: 76px; background: #ffffff; border: 2px solid transparent; border-radius: 4px; box-sizing: border-box; display: block; object-fit: contain; opacity: 0.85; }
+    .thumb .ph { background: #2b3532; }
+    .thumb.cur { color: #ffffff; }
+    .thumb.cur .ph, .thumb.cur canvas { border-color: #4db6ac; opacity: 1; }
+    .chap { flex: 0 0 auto; max-width: 170px; padding: 8px 14px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: #d6e3e0; font-size: 12px; font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .chap.cur { background: #00796b; border-color: #4db6ac; color: #ffffff; }
+    .bar-row { position: relative; display: flex; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .reader-modal.rot90 .bar-row { padding-bottom: 0; }
+    .bar-row .bar-cell { flex: 1 1 0; min-width: 0; min-height: 48px; background: none; border: none; color: #e6f0ee; font-size: 14px; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0 6px; white-space: nowrap; }
+    .bar-row .bar-cell + .bar-cell { border-left: 1px solid rgba(255, 255, 255, 0.1); }
+    .bar-row .bar-cell:active { background: rgba(255, 255, 255, 0.08); }
+    .bar-row .bar-cell svg { width: 24px; height: 24px; }
+    #barMid { font-size: 22px; letter-spacing: 1px; }
+    /* tap par nila-hara (teal) naram aadha-gola + tir. Beech halka, kinare par gehra, bahar se gayab (feather) */
+    .tap-fx { position: absolute; z-index: 4; pointer-events: none; opacity: 0; }
+    .tap-fx.l { border-radius: 0 999px 999px 0; transform-origin: 0 50%; background: radial-gradient(circle farthest-side at 0 50%, rgba(0, 172, 193, 0.10) 0%, rgba(0, 172, 193, 0.22) 45%, rgba(0, 190, 160, 0.50) 82%, rgba(0, 190, 160, 0) 100%); }
+    .tap-fx.r { border-radius: 999px 0 0 999px; transform-origin: 100% 50%; background: radial-gradient(circle farthest-side at 100% 50%, rgba(0, 172, 193, 0.10) 0%, rgba(0, 172, 193, 0.22) 45%, rgba(0, 190, 160, 0.50) 82%, rgba(0, 190, 160, 0) 100%); }
+    .tap-ico { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: rgba(0, 121, 107, 0.86); color: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
+    .tap-fx.l .tap-ico { left: 26%; }
+    .tap-fx.r .tap-ico { right: 26%; }
+    .tap-ico svg { width: 24px; height: 24px; }
+    .tap-fx.go { animation: tapfx 0.5s ease-out; }
+    @keyframes tapfx { 0% { opacity: 0; transform: scale(0.72); } 22% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.04); } }
+    @media (prefers-reduced-motion: reduce) { .tap-fx.go { animation-duration: 0.2s; } }
+    a.drawer-item { text-decoration: none; }
+    .drawer-item .app-badge { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--teal-soft); color: var(--teal-primary); font-weight: 800; font-size: 14px; object-fit: cover; }
+    /* ===== V7: naya Home, side menu, center popup, icons ===== */
+    :root { --search-bg: #f0f3f2; --chip-border: #d9dfdd; --title-color: #1b2523; --chip-text: #6b7c78; }
+    [data-theme="dark"] { --search-bg: #1f2a28; --chip-border: rgba(255, 255, 255, 0.16); --title-color: #eaf3f1; --chip-text: #a9bdb9; }
+    .ic { width: 1.25em; height: 1.25em; flex-shrink: 0; display: inline-block; vertical-align: -0.22em; }
+    .section-title .ic { width: 20px; height: 20px; vertical-align: middle; }
+
+    .title-row { display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top, 0px)) 2px 10px; }
+    .app-title { font-size: 30px; font-weight: 800; color: var(--title-color); letter-spacing: -0.3px; line-height: 1.15; }
+    .icon-btn { background: none; border: none; color: var(--title-color); width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .icon-btn .ic { width: 28px; height: 28px; }
+    .icon-btn:active { background: var(--teal-soft); }
+    .search-row { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .search-box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: var(--search-bg); border-radius: 18px; padding: 0 16px; height: 52px; color: #8a9a96; }
+    .search-box .ic { width: 24px; height: 24px; }
+    .search-box input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 16px; color: var(--text-main); user-select: text; -webkit-user-select: text; }
+    .search-box input::placeholder { color: #8a9a96; }
+    .search-box:focus-within { box-shadow: 0 0 0 2px var(--teal-light); }
+    .filter-btn { position: relative; width: 52px; height: 52px; flex-shrink: 0; border: none; border-radius: 18px; background: var(--search-bg); color: #6f817d; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .filter-btn .ic { width: 26px; height: 26px; }
+    .filter-btn.on::after { content: ''; position: absolute; top: 10px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--teal-primary); }
+
+    #chipRow { gap: 10px; padding: 2px 0 4px; margin-bottom: 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    #chipRow::-webkit-scrollbar { display: none; }
+    #chipRow .chip { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--chip-border); background: transparent; color: var(--chip-text); padding: 9px 16px; border-radius: 22px; font-size: 15px; font-weight: 600; flex-shrink: 0; }
+    #chipRow .chip .ic { width: 18px; height: 18px; vertical-align: middle; }
+    #chipRow .chip.active { background: var(--teal-soft); border-color: transparent; color: var(--teal-primary); }
+    [data-theme="dark"] #chipRow .chip.active { color: var(--teal-light); }
+
+    /* side menu: ab daayi taraf se khulta hai */
+    .drawer { left: auto; right: 0; width: min(86vw, 320px); transform: translateX(106%); transition: transform 0.3s cubic-bezier(0.1, 0.9, 0.2, 1), background-color 0.25s ease; box-shadow: -4px 0 24px rgba(0, 0, 0, 0.28); }
+    .drawer.open { left: auto; transform: none; }
+    .drawer-top { position: relative; background: linear-gradient(160deg, var(--teal-dark), var(--teal-primary)); color: #ffffff; padding: calc(30px + env(safe-area-inset-top, 0px)) 20px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+    .drawer-avatar { width: 84px; height: 84px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.92); overflow: hidden; background: #ffffff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); }
+    .drawer-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .drawer-name { font-size: 21px; font-weight: 800; margin-top: 10px; }
+    .drawer-sub { font-size: 13px; opacity: 0.85; }
+    .drawer-theme { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; width: 42px; height: 42px; border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.18); color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .drawer-theme .ic { width: 24px; height: 24px; }
+    .drawer-theme:active { background: rgba(255, 255, 255, 0.3); }
+    .drawer-sections { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .drawer-label { font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; padding: 10px 12px 4px; }
+    .drawer-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 14px; border: none; background: none; color: var(--text-main); font-size: 15px; font-weight: 600; border-radius: 14px; cursor: pointer; text-align: left; }
+    .drawer-item .ic { width: 24px; height: 24px; color: var(--teal-primary); }
+    .drawer-item .count { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--text-muted); background: var(--bg-color); padding: 2px 10px; border-radius: 12px; }
+    .drawer-item.active { background: var(--teal-soft); color: var(--teal-primary); }
+    .drawer-item:active { background: var(--teal-soft); }
+    .drawer-foot { padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border-color); display: flex; align-items: center; }
+    .drawer-foot .power-btn { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--border-color); background: var(--bg-color); }
+    .drawer-foot .power-btn svg { stroke: var(--text-main); }
+
+    /* power popup: poori screen ke beech me */
+    .popup-backdrop.dim { background: rgba(0, 0, 0, 0.55); }
+    .popup-menu.center { top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); width: min(88vw, 360px); max-height: 86vh; overflow-y: auto; padding: 16px 12px 12px; border-radius: var(--radius-lg); }
+    .popup-title { font-size: 18px; font-weight: 800; padding: 0 12px 2px; color: var(--text-main); }
+    .popup-group { font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; padding: 12px 12px 4px; }
+    .popup-item { display: flex; align-items: center; gap: 12px; }
+    .popup-item .ic { width: 22px; height: 22px; color: var(--teal-primary); }
+    .popup-item.danger .ic { color: #e53935; }
+    #sortMenu { top: 0; right: 14px; min-width: 220px; }
+    #sortMenu .popup-item .ic.chk { margin-left: auto; opacity: 0; }
+    #sortMenu .popup-item.on { color: var(--teal-primary); font-weight: 700; }
+    #sortMenu .popup-item.on .ic.chk { opacity: 1; }
+
+    /* detail */
+    .detail-back { display: flex; align-items: center; }
+    .detail-back .ic { width: 26px; height: 26px; }
+    .btn-primary, .btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .detail-actions .btn-secondary .dl-label { display: inline-flex; align-items: center; gap: 8px; }
+    #detailFav.on .ic { color: #e53935; }
+    .tag { display: inline-flex; align-items: center; gap: 5px; }
+    .tag .ic { width: 15px; height: 15px; }
+    .detail-desc { max-width: 520px; margin: 0 auto 16px; text-align: left; font-size: 14px; line-height: 1.65; color: var(--text-main); }
+    .detail-desc[hidden] { display: none; }
+    .detail-desc p.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .desc-more { background: none; border: none; color: var(--teal-primary); font-size: 13px; font-weight: 700; padding: 6px 0 0; cursor: pointer; }
+    [data-theme="dark"] .desc-more { color: var(--teal-light); }
+    .detail-cats-label { font-size: 12px; color: var(--text-muted); margin: 4px 0 8px; font-weight: 600; }
+    .detail-cats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 18px; }
+    .cat-pick { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--chip-border); background: transparent; color: var(--chip-text); padding: 7px 12px; border-radius: 18px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .cat-pick .ic { width: 17px; height: 17px; }
+    .cat-pick.on { background: var(--teal-soft); border-color: transparent; color: var(--teal-primary); }
+    [data-theme="dark"] .cat-pick.on { color: var(--teal-light); }
+    .dl-tick .ic { width: 14px; height: 14px; stroke-width: 3; vertical-align: middle; }
+    .exit-icon .ic { width: 34px; height: 34px; }
+    .cover-ph .ic { width: 38px; height: 38px; }
+    .mini-ph .ic { width: 26px; height: 26px; color: var(--teal-primary); }
+    #a11yClose .ic { width: 22px; height: 22px; }
+    .a11y-actions .btn-secondary .ic { width: 20px; height: 20px; }
+  </style>
+</head>
+<body>
+
+
+  <!-- Side menu (daayi taraf se) -->
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <aside class="drawer" id="drawer" aria-label="Menu">
+    <div class="drawer-top">
+      <button class="drawer-theme" id="themeToggleBtn" aria-label="Night / Light mode badlein"></button>
+      <div class="drawer-avatar"><img src="icon-192.png" alt="Adhu Path"></div>
+      <div class="drawer-name">Adhu Path</div>
+      <div class="drawer-sub">e-Pustakalay</div>
+    </div>
+    <nav class="drawer-sections" id="drawerSections"></nav>
+    <div class="drawer-foot">
+      <button class="power-btn" id="powerBtn" aria-label="Options: export, import, exit, cache">
+        <svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Tab 1: Home -->
+  <main class="tab-content active" id="tabHome">
+    <div class="title-row">
+      <h1 class="app-title">Adhu Path</h1>
+      <button class="icon-btn menu-open-btn" aria-label="Menu"><i data-i="menu"></i></button>
+    </div>
+    <div class="search-row">
+      <div class="search-box">
+        <i data-i="search"></i>
+        <input type="text" id="searchInput" placeholder="Kitabein khojein" autocomplete="off">
+      </div>
+      <button class="filter-btn" id="sortBtn" aria-label="Kram (sort) badlein"><i data-i="filter_list"></i></button>
+    </div>
+    <div class="chip-row" id="chipRow"></div>
+
+    <!-- Recent Books Widget (Max 2) -->
+    <section class="recent-section" id="recentSection" style="display: none;">
+      <div class="section-title"><i data-i="timer"></i>Haal Hi Mein Padhi Gayi</div>
+      <div class="recent-grid" id="recentContainer"></div>
+    </section>
+
+    <div class="section-title" id="allTitle"><i data-i="shelf"></i>Sabhi Kitabein</div>
+    <div class="books-grid" id="booksGrid"></div>
+  </main>
+
+  <!-- Tab 2: You (Purana Pragati) -->
+  <main class="tab-content" id="tabYou">
+    <div class="title-row">
+      <h1 class="app-title">You</h1>
+      <button class="icon-btn menu-open-btn" aria-label="Menu"><i data-i="menu"></i></button>
+    </div>
+    
+    <!-- Reading History: YouTube-style Horizontal Carousel -->
+    <div class="section-title"><i data-i="article"></i>Reading History</div>
+    <div class="history-carousel" id="historyList">
+      <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;width:100%;">Abhi tak koi kitab padhna shuru nahi kiya!</div>
+    </div>
+
+    <!-- Downloaded Books Section -->
+    <div class="you-download-tile" id="youDlToggle" role="button">
+      <div class="you-dl-title">
+        <i data-i="download_for_offline"></i>
+        <span>Downloaded Kitabein</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="you-dl-count" id="youDlCount">0</span>
+        <svg id="youDlArrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" style="transition:transform 0.2s;"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+    </div>
+    <div class="you-dl-list" id="youDlList"></div>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav">
+    <button class="nav-tab active" id="navHomeBtn">
+      <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-tab" id="navYouBtn">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+      <span>You</span>
+    </button>
+  </nav>
+
+  <!-- Popups: power (beech me) aur sort -->
+  <div class="popup-backdrop" id="popupBackdrop"></div>
+  <div class="popup-menu center" id="powerMenu" role="dialog" aria-label="Options">
+    <div class="popup-title">Options</div>
+    <div class="popup-info" id="powerInfo">Downloaded: 0 kitabein</div>
+    <div class="popup-group">Data</div>
+    <button class="popup-item" id="exportDataBtn"><i data-i="backup"></i>Data Export karein (JSON)</button>
+    <button class="popup-item" id="importDataBtn"><i data-i="download"></i>Data Import karein (JSON)</button>
+    <input type="file" id="importFileInput" accept=".json" style="display: none;">
+    <div class="popup-group">App</div>
+    <button class="popup-item" id="exitBtn"><i data-i="logout"></i>Exit (session saaf karein)</button>
+    <button class="popup-item danger" id="clearAllBtn"><i data-i="trash"></i>Sara cache saaf karein</button>
+  </div>
+  <div class="popup-menu" id="sortMenu" role="menu" aria-label="Kram"></div>
+
+  <!-- Book Detail (full screen) -->
+  <div class="detail-modal" id="detailModal">
+    <div class="detail-bar">
+      <button class="detail-back" id="detailBack" aria-label="Wapas"><i data-i="arrow_back"></i></button>
+      <span>Kitab ka vivaran</span>
+    </div>
+    <div class="detail-scroll">
+      <div class="detail-cover" id="detailCover"></div>
+      <h2 class="detail-title" id="detailTitle"></h2>
+      <div class="detail-author" id="detailAuthor"></div>
+      <div class="detail-tags" id="detailTags"></div>
+      <div class="detail-desc" id="detailDesc" hidden></div>
+      <div class="detail-cats-label">Ye kitab kis section me hai?</div>
+      <div class="detail-cats" id="detailCats"></div>
+      <div class="detail-progress" id="detailProgress"></div>
+    </div>
+    <div class="detail-actions">
+      <button class="btn-primary" id="detailOpen"><i data-i="auto_stories"></i>Padhna shuru karein</button>
+      <div class="detail-actions-row">
+        <button class="btn-secondary" id="detailDownload">
+          <span class="dl-fill" id="dlFill"></span>
+          <span class="dl-label" id="dlLabel"><i data-i="download"></i>Download</span>
+        </button>
+        <button class="btn-secondary" id="detailFav"><i data-i="heart_o"></i>Favourite</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reader Modal -->
+  <div class="reader-modal" id="readerModal" data-fmt="pdf">
+    <div class="reader-header">
+      <span id="readerTitle">Kitab Padh Rahe Hain...</span>
+      <div class="reader-tools">
+        <button class="tool-btn" id="a11yBtn" aria-label="Padhne ki settings">Aa</button>
+      </div>
+    </div>
+    <div class="reader-stage" id="readerStage">
+      <canvas id="pdfCanvas" style="display: none;"></canvas>
+      <div id="epubArea" style="display: none;"></div>
+      <div class="reader-loading" id="readerLoading">
+        <div class="spinner"></div>
+        <div id="readerLoadingText">Kitab khul rahi hai...</div>
+        <button class="nav-btn" id="loadCancel">Radd karein</button>
+      </div>
+      <div class="page-spinner" id="pageSpinner"><div class="spinner-sm"></div></div>
+    </div>
+    <div class="reader-footer">
+      <div class="thumb-strip empty" id="thumbStrip"></div>
+      <div class="bar-row">
+        <div class="bar-progress"><i id="barFill"></i></div>
+        <button class="bar-cell page-info" id="pageInfo">Page 0 / 0</button>
+        <button class="bar-cell" id="barMid" aria-label="Sab controls chhupayein">⋯</button>
+        <button class="bar-cell" id="closeReader" aria-label="Wapas jayein"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      </div>
+      <button class="nav-btn" id="prevBtn" tabindex="-1" aria-hidden="true">◀</button>
+      <button class="nav-btn" id="nextBtn" tabindex="-1" aria-hidden="true">▶</button>
+    </div>
+
+    <div class="tint-overlay" id="tintOverlay"></div>
+    <div class="tap-fx" id="tapFx"></div>
+    <div class="tint-overlay" id="dimOverlay"></div>
+
+    <!-- Accessibility panel -->
+    <div class="a11y-backdrop" id="a11yBackdrop"></div>
+    <div class="a11y-panel" id="a11yPanel">
+      <div class="a11y-head">
+        <b>Padhne ki settings</b>
+        <button id="a11yClose" aria-label="Band karein"><i data-i="close"></i></button>
+      </div>
+
+      <div class="a11y-row">
+        <div class="a11y-label" id="sizeLabel">Zoom</div>
+        <div class="stepper">
+          <button id="sizeMinus" aria-label="Kam karein">−</button>
+          <span id="sizeValue">100%</span>
+          <button id="sizePlus" aria-label="Badhayein">+</button>
+        </div>
+      </div>
+
+      <div class="a11y-row">
+        <div class="a11y-label">Page ka rang</div>
+        <div class="swatches" id="themeSwatches">
+          <button class="swatch" data-theme="normal" style="background:#ffffff;color:#111111">Aa<small>Normal</small></button>
+          <button class="swatch" data-theme="sepia" style="background:#f4ecd8;color:#5b4636">Aa<small>Sepia</small></button>
+          <button class="swatch" data-theme="night" style="background:#121212;color:#e0e0e0">Aa<small>Night</small></button>
+          <button class="swatch" data-theme="grey" style="background:#cfcfcf;color:#222222">Aa<small>Grey</small></button>
+        </div>
+      </div>
+
+      <div class="a11y-row">
+        <div class="a11y-label">Warm tint (aankhon ke liye) <span id="tintVal">0%</span></div>
+        <input type="range" id="tintRange" min="0" max="100" value="0">
+      </div>
+
+      <div class="a11y-row">
+        <div class="a11y-label">Roshni kam karein <span id="dimVal">0%</span></div>
+        <input type="range" id="dimRange" min="0" max="70" value="0">
+      </div>
+
+      <div class="a11y-row epub-only">
+        <div class="a11y-label">Font</div>
+        <div class="font-chips" id="fontChips">
+          <button class="chip" data-ff="default">Default</button>
+          <button class="chip" data-ff="serif">Hindi Serif (Noto)</button>
+          <button class="chip" data-ff="sans">Sans</button>
+          <button class="chip" data-ff="easy">Saral (Dyslexia)</button>
+        </div>
+      </div>
+
+      <div class="a11y-row epub-only">
+        <div class="a11y-label">Line spacing <span id="lhVal">Default</span></div>
+        <input type="range" id="lhRange" min="10" max="26" value="10">
+      </div>
+
+      <div class="a11y-actions">
+        <button class="btn-secondary" id="a11yReset">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm dialog -->
+  <div class="dialog-backdrop" id="dialogBackdrop">
+    <div class="dialog">
+      <h4 id="dialogTitle"></h4>
+      <p id="dialogMsg"></p>
+      <div class="dialog-actions">
+        <button class="btn-ghost" id="dialogCancel">Raddh karein</button>
+        <button class="btn-danger" id="dialogOk">Haan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Exit screen -->
+  <div class="exit-screen" id="exitScreen">
+    <div class="exit-card">
+      <div class="exit-icon"><i data-i="check_circle"></i></div>
+      <h3>Session saaf ho gaya</h3>
+      <p id="exitMsg">Bina download wali kitabein cache se hata di gayi hain. Progress, favourites, theme, covers aur downloaded kitabein surakshit hain.</p>
+      <p class="exit-sub">Ab aap app band kar sakte hain.</p>
+      <button class="btn-primary" id="exitBack">Wapas aayein</button>
+    </div>
+  </div>
+
+  <script src="data.js?v=1794098416"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const $ = id => document.getElementById(id);
+
+    /* ===== Purane naam -> naye 'adhupath_' naam (pehli baar chalne par ek baar) =====
+       'library_...' naam sirf isi app ke the, isliye copy ke baad hata diye jaate hain.
+       'reading_progress' / 'reader_settings' aam naam hain (kisi aur ke bhi ho sakte hain): sirf sahi dikhne par
+       copy karte hain aur purana kabhi nahi hatate. */
+    (function migrateLocalKeys() {
+      try {
+        const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
+        const MAP = [
+          ['library_favourites', 'adhupath_favourites', null],
+          ['library_categories', 'adhupath_categories', null],
+          ['library_theme', 'adhupath_theme', null],
+          ['library_sort', 'adhupath_sort', null],
+          ['library_downloads', 'adhupath_downloads', null],
+          ['reading_progress', 'adhupath_progress', v => { const o = JSON.parse(v); return isObj(o) && Object.values(o).every(x => isObj(x) && 'percent' in x); }],
+          ['reader_settings', 'adhupath_reader', v => { const o = JSON.parse(v); return isObj(o) && ['theme', 'tint', 'dim', 'fs', 'ff', 'lh'].some(k => k in o); }]
+        ];
+        MAP.forEach(([oldK, newK, valid]) => {
+          const v = localStorage.getItem(oldK);
+          if (v === null) return;
+          let good = true;
+          if (valid) { try { good = !!valid(v); } catch (e) { good = false; } }
+          if (!good) return;
+          if (localStorage.getItem(newK) === null) localStorage.setItem(newK, v);
+          if (!valid && localStorage.getItem(newK) === v) localStorage.removeItem(oldK);
+        });
+      } catch (e) {}
+    })();
+
+    /* ===== ICONS (icons.js se chune hue; rang text ke rang ke saath badalta hai) ===== */
+    const ICONS = {
+      menu: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z\"/></svg>",
+      search: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z\"/></svg>",
+      filter_list: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M400-240v-80h160v80H400ZM240-440v-80h480v80H240ZM120-640v-80h720v80H120Z\"/></svg>",
+      moon_stars: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M600-640 480-760l120-120 120 120-120 120Zm200 120-80-80 80-80 80 80-80 80ZM483-80q-84 0-157.5-32t-128-86.5Q143-253 111-326.5T79-484q0-146 93-257.5T409-880q-18 99 11 193.5T520-521q71 71 165.5 100T879-410q-26 144-138 237T483-80Zm0-80q88 0 163-44t118-121q-86-8-163-43.5T463-465q-61-61-97-138t-43-163q-77 43-120.5 118.5T159-484q0 135 94.5 229.5T483-160Zm-20-305Z\"/></svg>",
+      close: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z\"/></svg>",
+      arrow_back: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z\"/></svg>",
+      shelf: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M400-400h160v-80H400v80Zm0-120h320v-80H400v80Zm0-120h320v-80H400v80Zm-80 400q-33 0-56.5-23.5T240-320v-480q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320Zm0-80h480v-480H320v480ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Zm160-720v480-480Z\"/></svg>",
+      auto_stories: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M480-160q-48-38-104-59t-116-21q-42 0-82.5 11T100-198q-21 11-40.5-1T40-234v-482q0-11 5.5-21T62-752q46-24 96-36t102-12q58 0 113.5 15T480-740v484q51-32 107-48t113-16q36 0 70.5 6t69.5 18v-480q15 5 29.5 10.5T898-752q11 5 16.5 15t5.5 21v482q0 23-19.5 35t-40.5 1q-37-20-77.5-31T700-240q-60 0-116 21t-104 59Zm80-200v-380l200-200v400L560-360Zm-160 65v-396q-33-14-68.5-21.5T260-720q-37 0-72 7t-68 21v397q35-13 69.5-19t70.5-6q36 0 70.5 6t69.5 19Zm0 0v-396 396Z\"/></svg>",
+      download: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z\"/></svg>",
+      download_for_offline: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M280-280h400v-80H280v80Zm200-120 160-160-56-56-64 62v-166h-80v166l-64-62-56 56 160 160Zm0 320q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z\"/></svg>",
+      check_circle: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"m424-296 282-282-56-56-226 226-114-114-56 56 170 170Zm56 216q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z\"/></svg>",
+      play: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M320-200v-560l440 280-440 280Zm80-280Zm0 134 210-134-210-134v268Z\"/></svg>",
+      timer: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M360-840v-80h240v80H360Zm80 440h80v-240h-80v240Zm-99.5 291.5Q275-137 226-186t-77.5-114.5Q120-366 120-440t28.5-139.5Q177-645 226-694t114.5-77.5Q406-800 480-800q62 0 119 20t107 58l56-56 56 56-56 56q38 50 58 107t20 119q0 74-28.5 139.5T734-186q-49 49-114.5 77.5T480-80q-74 0-139.5-28.5ZM678-242q82-82 82-198t-82-198q-82-82-198-82t-198 82q-82 82-82 198t82 198q82 82 198 82t198-82ZM480-440Z\"/></svg>",
+      logout: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-55-58 102-102H360v-80h327L585-622l55-58 200 200-200 200Z\"/></svg>",
+      backup: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M260-160q-91 0-155.5-63T40-377q0-78 47-139t123-78q25-92 100-149t170-57q117 0 198.5 81.5T760-520q69 8 114.5 59.5T920-340q0 75-52.5 127.5T740-160H520q-33 0-56.5-23.5T440-240v-206l-64 62-56-56 160-160 160 160-56 56-64-62v206h220q42 0 71-29t29-71q0-42-29-71t-71-29h-60v-80q0-83-58.5-141.5T480-720q-83 0-141.5 58.5T280-520h-20q-58 0-99 41t-41 99q0 58 41 99t99 41h100v80H260Zm220-280Z\"/></svg>",
+      attractions: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"m233-80 54-122q-14-11-27-21.5T235-246q-8 3-15.5 4.5T203-240q-33 0-56.5-23.5T123-320q0-20 8.5-36.5T155-384q-8-23-11-46.5t-3-49.5q0-26 3-49.5t11-46.5q-15-11-23.5-27.5T123-640q0-33 23.5-56.5T203-720q9 0 16.5 1.5T235-714q33-36 75.5-60t90.5-36q5-30 27.5-50t52.5-20q30 0 52.5 20.5T561-810q48 12 90.5 35.5T727-716q8-3 15-4.5t15-1.5q33 0 56.5 23.5T837-642q0 20-8 35.5T807-580q8 24 11 49t3 51q0 26-3 50.5T807-382q14 11 22 26.5t8 35.5q0 33-23.5 56.5T757-240q-8 0-15-1.5t-15-4.5q-12 12-24.5 23.5T675-200l52 120h-74l-38-88q-14 6-27 10.5t-27 7.5q-5 29-27.5 49.5T481-80q-30 0-52.5-20T401-150q-15-3-28.5-7.5T345-168l-38 88h-74Zm76-174 62-140q-14-18-22-40t-8-46q0-57 41.5-98.5T481-620q57 0 98.5 41.5T621-480q0 24-8.5 47T589-392l62 138q9-8 17.5-14.5T685-284q-5-8-6.5-17.5T677-320q0-32 22-55t54-25q6-20 9-39.5t3-40.5q0-21-3-41.5t-9-40.5q-32-2-54-25t-22-55q0-9 2.5-17.5T685-676q-29-29-64-49t-74-31q-11 17-28 26.5t-38 9.5q-21 0-38-9.5T415-756q-41 11-76 31.5T275-674q3 8 5.5 16.5T283-640q0 32-21 54.5T209-560q-6 20-9 39.5t-3 40.5q0 21 3 40.5t9 39.5q32 2 53 25t21 55q0 9-1.5 17.5T275-286q8 9 16.5 16.5T309-254Zm60 34q11 5 22.5 9t23.5 7q11-17 28-26.5t38-9.5q21 0 38 9.5t28 26.5q12-3 22.5-7t21.5-9l-58-130q-12 5-25 7.5t-27 2.5q-15 0-28.5-3t-25.5-9l-58 132Zm112-200q24 0 42-17t18-43q0-24-18-42t-42-18q-26 0-43 18t-17 42q0 26 17 43t43 17Zm0-60Z\"/></svg>",
+      eco: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M216-176q-45-45-70.5-104T120-402q0-63 24-124.5T222-642q35-35 86.5-60t122-39.5Q501-756 591.5-759t202.5 7q8 106 5 195t-16.5 160.5q-13.5 71.5-38 125T684-182q-53 53-112.5 77.5T450-80q-65 0-127-25.5T216-176Zm112-16q29 17 59.5 24.5T450-160q46 0 91-18.5t86-59.5q18-18 36.5-50.5t32-85Q709-426 716-500.5t2-177.5q-49-2-110.5-1.5T485-670q-61 9-116 29t-90 55q-45 45-62 89t-17 85q0 59 22.5 103.5T262-246q42-80 111-153.5T534-520q-72 63-125.5 142.5T328-192Zm0 0Zm0 0Z\"/></svg>",
+      emoji_object: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M480-80q-26 0-47-12.5T400-126q-33 0-56.5-23.5T320-206v-142q-59-39-94.5-103T190-590q0-121 84.5-205.5T480-880q121 0 205.5 84.5T770-590q0 77-35.5 140T640-348v142q0 33-23.5 56.5T560-126q-12 21-33 33.5T480-80Zm-80-126h160v-36H400v36Zm0-76h160v-38H400v38Zm-8-118h58v-108l-88-88 42-42 76 76 76-76 42 42-88 88v108h58q54-26 88-76.5T690-590q0-88-61-149t-149-61q-88 0-149 61t-61 149q0 63 34 113.5t88 76.5Zm88-162Zm0-38Z\"/></svg>",
+      article: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M280-280h280v-80H280v80Zm0-160h400v-80H280v80Zm0-160h400v-80H280v80Zm-80 480q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0-560v560-560Z\"/></svg>",
+      folder_copy: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 -960 960 960\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M120-120q-33 0-56.5-23.5T40-200v-520h80v520h680v80H120Zm160-160q-33 0-56.5-23.5T200-360v-440q0-33 23.5-56.5T280-880h200l80 80h280q33 0 56.5 23.5T920-720v360q0 33-23.5 56.5T840-280H280Zm0-80h560v-360H527l-80-80H280v440Zm0 0v-440 440Z\"/></svg>",
+      heart: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z\"/></svg>",
+      heart_o: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z\"/></svg>",
+      sun: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg>",
+      trash: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3\"/></svg>",
+      rotate: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 12a8 8 0 1 1-2.6-5.9\"/><path d=\"M20 4v5h-5\"/></svg>",
+      contrast: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3v18a9 9 0 0 0 0-18z\" fill=\"currentColor\"/></svg>",
+      tick: "<svg class=\"ic\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>"
+    };
+    function icon(name, extra) {
+      const svg = ICONS[name] || '';
+      return extra ? svg.replace('class="ic"', 'class="ic ' + extra + '"') : svg;
+    }
+    function hydrateIcons(root) {
+      (root || document).querySelectorAll('i[data-i]').forEach(el => { el.insertAdjacentHTML('afterend', icon(el.dataset.i)); el.remove(); });
+    }
+    hydrateIcons();
+    function miniPhFallback(el) {
+      el.replaceWith(Object.assign(document.createElement('div'), { className: 'mini-ph', innerHTML: icon('auto_stories') }));
+    }
+
+    // Main UI
+    const tabHome = $('tabHome'), tabYou = $('tabYou');
+    const navHomeBtn = $('navHomeBtn'), navYouBtn = $('navYouBtn');
+    const booksGrid = $('booksGrid'), historyList = $('historyList');
+    const searchInput = $('searchInput');
+    const chipRow = $('chipRow'), sortBtn = $('sortBtn'), sortMenu = $('sortMenu'), drawerSections = $('drawerSections'), detailCats = $('detailCats');
+    const recentSection = $('recentSection'), recentContainer = $('recentContainer');
+    const allTitle = $('allTitle');
+
+    // You Tab - Download Section
+    const youDlToggle = $('youDlToggle'), youDlList = $('youDlList'), youDlCount = $('youDlCount'), youDlArrow = $('youDlArrow');
+    let youDlOpen = false;
+
+    if (youDlToggle) {
+      youDlToggle.addEventListener('click', () => {
+        youDlOpen = !youDlOpen;
+        youDlList.classList.toggle('open', youDlOpen);
+        if (youDlArrow) youDlArrow.style.transform = youDlOpen ? 'rotate(180deg)' : 'none';
+        if (youDlOpen) renderDownloadedBooksList();
+      });
+    }
+
+    // Drawer
+    const drawer = $('drawer'), drawerOverlay = $('drawerOverlay');
+    const themeToggleBtn = $('themeToggleBtn');
+    const exportDataBtn = $('exportDataBtn'), importDataBtn = $('importDataBtn'), importFileInput = $('importFileInput');
+
+    // Power menu / dialog / toast / exit
+    const powerBtn = $('powerBtn'), powerMenu = $('powerMenu'), popupBackdrop = $('popupBackdrop'), powerInfo = $('powerInfo');
+    const exitBtn = $('exitBtn'), clearAllBtn = $('clearAllBtn');
+    const dialogBackdrop = $('dialogBackdrop'), dialogTitle = $('dialogTitle'), dialogMsg = $('dialogMsg');
+    const dialogOk = $('dialogOk'), dialogCancel = $('dialogCancel');
+    const toastEl = $('toast'), exitScreen = $('exitScreen'), exitBack = $('exitBack');
+
+    // Detail
+    const detailModal = $('detailModal'), detailBack = $('detailBack');
+    const detailCover = $('detailCover'), detailTitle = $('detailTitle'), detailAuthor = $('detailAuthor');
+    const detailDesc = $('detailDesc'), detailTags = $('detailTags'), detailProgress = $('detailProgress');
+    const detailOpen = $('detailOpen'), detailDownload = $('detailDownload'), detailFav = $('detailFav');
+    const dlFill = $('dlFill'), dlLabel = $('dlLabel');
+
+    // Reader
+    const readerModal = $('readerModal'), readerTitle = $('readerTitle'), readerStage = $('readerStage');
+    const closeReader = $('closeReader'), prevBtn = $('prevBtn'), nextBtn = $('nextBtn'), pageInfo = $('pageInfo');
+    const pdfCanvas = $('pdfCanvas'), epubArea = $('epubArea');
+    const tapFx = $('tapFx'), thumbStrip = $('thumbStrip'), barFill = $('barFill'), barMid = $('barMid'), loadCancel = $('loadCancel'), readerLoading = $('readerLoading'), readerLoadingText = $('readerLoadingText'), pageSpinner = $('pageSpinner');
+    const tintOverlay = $('tintOverlay'), dimOverlay = $('dimOverlay');
+
+    // Accessibility panel
+    const a11yBtn = $('a11yBtn'), a11yPanel = $('a11yPanel'), a11yBackdrop = $('a11yBackdrop'), a11yClose = $('a11yClose');
+    const sizeLabel = $('sizeLabel'), sizeValue = $('sizeValue'), sizeMinus = $('sizeMinus'), sizePlus = $('sizePlus');
+    const themeSwatches = $('themeSwatches'), fontChips = $('fontChips');
+    const tintRange = $('tintRange'), tintVal = $('tintVal'), dimRange = $('dimRange'), dimVal = $('dimVal');
+    const lhRange = $('lhRange'), lhVal = $('lhVal');
+    const rotateBtn = $('rotateBtn'), a11yReset = $('a11yReset');
+
+    // Constants
+    const CACHE_SAVED = 'adhupath-books-saved';      // download ki hui kitabein (sthayi)
+    const CACHE_SESSION = 'adhupath-books-session';  // sirf khuli hui kitabein (Exit par saaf)
+    const hasCacheAPI = 'caches' in window;
+    // Cache API + Service Worker sirf https / localhost par milte hain.
+    // http://IP par nahi milte, tab download browser ke IndexedDB me hota hai.
+    const useIDB = !(hasCacheAPI && 'serviceWorker' in navigator);
+
+    // State
+    let currentBook = null, currentFormat = null;
+    let pdfDoc = null, pageNum = 1, totalPages = 0;
+    let pageRendering = false, pageNumPending = null, pdfZoom = 1;
+    let rendition = null, bookInstance = null, epubLocationsReady = false;
+    let loadToken = 0, readerHistoryPushed = false;
+    let detailBook = null, detailHistoryPushed = false, detailSizeText = '', descOpen = false;
+    let currentFilter = 'all', currentCategory = '', currentSort = localStorage.getItem('adhupath_sort') || 'default';
+    let downloadedIds = new Set(safeParse('adhupath_downloads', []));
+    const activeDownloads = new Map();   // bookId -> progress (0..1, ya -1 anjaan)
+    let rotateOn = false, cssRotated = false, orientLocked = false;
+    let currentBlobUrl = null;
+
+    /* ===== HELPERS ===== */
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+    function assetUrl(p) {
+      return p ? String(p).split('/').map(s => encodeURIComponent(s)).join('/') : '';
+    }
+    function absUrl(p) {
+      return new URL(assetUrl(p), document.baseURI).href;
+    }
+    function safeParse(key, fallback) {
+      try {
+        const v = JSON.parse(localStorage.getItem(key));
+        return v == null ? fallback : v;
+      } catch (e) { return fallback; }
+    }
+    function getAllBooks() { return typeof ADHUPATH_DATA !== 'undefined' ? ADHUPATH_DATA : (typeof LIBRARY_DATA !== 'undefined' ? LIBRARY_DATA : []); }
+    function isEpub(book) { return String(book.format || '').toLowerCase() === 'epub'; }
+    function langName(l) {
+      const m = { hi: 'हिंदी', en: 'English', sa: 'संस्कृत', mr: 'मराठी', gu: 'ગુજરાતી', bn: 'বাংলা', pa: 'ਪੰਜਾਬੀ', ur: 'اردو', ta: 'தமிழ்', te: 'తెలుగు', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', or: 'ଓଡ଼ିଆ', ne: 'नेपाली' };
+      return m[l] || (l ? String(l).toUpperCase() : '');
+    }
+    function fmtBytes(b) {
+      if (!b) return '';
+      return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+    }
+    function progressMeta(book, prog) {
+      return isEpub(book)
+        ? `${prog.percent}% poora`
+        : `${prog.percent}% poora • Page ${prog.page} / ${prog.total}`;
+    }
+    function miniCover(book) {
+      const src = assetUrl(book.cover);
+      if (!src) return '<div class="mini-ph">' + icon('auto_stories') + '</div>';
+      return `<img src="${esc(src)}" alt="${esc(book.title)}" loading="lazy" onerror="miniPhFallback(this)">`;
+    }
+    let toastTimer = null;
+    function showToast(msg, ms) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms || 2600);
+    }
+    function confirmDialog(title, msg, okLabel) {
+      return new Promise(resolve => {
+        dialogTitle.textContent = title;
+        dialogMsg.textContent = msg;
+        dialogOk.textContent = okLabel || 'Haan';
+        dialogBackdrop.classList.add('open');
+        const done = v => {
+          dialogBackdrop.classList.remove('open');
+          dialogOk.onclick = dialogCancel.onclick = dialogBackdrop.onclick = null;
+          resolve(v);
+        };
+        dialogOk.onclick = () => done(true);
+        dialogCancel.onclick = () => done(false);
+        dialogBackdrop.onclick = e => { if (e.target === dialogBackdrop) done(false); };
+      });
+    }
+
+    /* ===== THEME (APP DARK / LIGHT) ===== */
+    const THEME_MODES = ['auto', 'light', 'dark'];
+    let themeMode = (function () { const v = localStorage.getItem('adhupath_theme'); return THEME_MODES.indexOf(v) >= 0 ? v : 'auto'; })();
+    const themeMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    function resolveTheme() {
+      if (themeMode === 'auto') return (themeMQ && themeMQ.matches) ? 'dark' : 'light';
+      return themeMode;
+    }
+    let currentTheme = resolveTheme();
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    const APP_BG = { light: '#f7faf9', dark: '#121817' };
+    function appChromeColor() { return APP_BG[currentTheme] || APP_BG.light; }
+    const THEME_NAMES = { auto: 'Auto (phone ke hisab se)', light: 'Light', dark: 'Night' };
+    function updateThemeButton() {
+      themeToggleBtn.innerHTML = icon(themeMode === 'auto' ? 'contrast' : (themeMode === 'light' ? 'sun' : 'moon_stars'));
+      const next = THEME_MODES[(THEME_MODES.indexOf(themeMode) + 1) % THEME_MODES.length];
+      themeToggleBtn.setAttribute('aria-label', 'Theme: ' + THEME_NAMES[themeMode] + '. Badalne ke liye dabayein: ' + THEME_NAMES[next]);
+    }
+    function applyTheme() {
+      currentTheme = resolveTheme();
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      updateThemeButton();
+      if (typeof syncThemeColor === 'function') syncThemeColor();
+    }
+    function setTheme(mode) {
+      themeMode = THEME_MODES.indexOf(mode) >= 0 ? mode : 'auto';
+      localStorage.setItem('adhupath_theme', themeMode);
+      applyTheme();
+    }
+    updateThemeButton();
+    themeToggleBtn.addEventListener('click', () => {
+      setTheme(THEME_MODES[(THEME_MODES.indexOf(themeMode) + 1) % THEME_MODES.length]);
+      showToast('Theme: ' + THEME_NAMES[themeMode]);
+    });
+    if (themeMQ) {
+      const onMQ = () => { if (themeMode === 'auto') applyTheme(); };
+      if (themeMQ.addEventListener) themeMQ.addEventListener('change', onMQ); else if (themeMQ.addListener) themeMQ.addListener(onMQ);
+    }
+
+    /* ===== SECTIONS (Dharmik, Kahani, Swa-Sahayata, Educational) ===== */
+    const CATS = [
+      { key: 'dharmik', label: 'Dharmik', icon: 'attractions' },
+      { key: 'kahani', label: 'Kahani', icon: 'auto_stories' },
+      { key: 'swa-sahayata', label: 'Swa-Sahayata', icon: 'eco' },
+      { key: 'educational', label: 'Educational', icon: 'emoji_object' }
+    ];
+    const CAT_ALIASES = {
+      'dharmik': 'dharmik', 'dharmic': 'dharmik', 'religious': 'dharmik', 'dharm': 'dharmik',
+      'kahani': 'kahani', 'kahan': 'kahani', 'kahaniyan': 'kahani', 'story': 'kahani', 'stories': 'kahani',
+      'swa-sahayata': 'swa-sahayata', 'swa sahayata': 'swa-sahayata', 'swasahayata': 'swa-sahayata', 'swa-sahayta': 'swa-sahayata', 'selfhelp': 'swa-sahayata', 'self-help': 'swa-sahayata', 'self help': 'swa-sahayata',
+      'educational': 'educational', 'education': 'educational', 'shiksha': 'educational'
+    };
+    function normCat(v) { return CAT_ALIASES[String(v == null ? '' : v).trim().toLowerCase()] || ''; }
+    function getCatMap() { const m = safeParse('adhupath_categories', {}); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; }
+    function bookCategory(b) {
+      const m = getCatMap();
+      return Object.prototype.hasOwnProperty.call(m, b.id) ? normCat(m[b.id]) : normCat(b.category);
+    }
+    function setBookCategory(id, key) {
+      const m = getCatMap();
+      m[id] = key || '';
+      localStorage.setItem('adhupath_categories', JSON.stringify(m));
+    }
+    function catLabel(key) { const c = CATS.find(x => x.key === key); return c ? c.label : ''; }
+    function renderDrawerSections() {
+      const books = getAllBooks();
+      const counts = {};
+      books.forEach(b => { const c = bookCategory(b); if (c) counts[c] = (counts[c] || 0) + 1; });
+      let html = `<button class="drawer-item ${currentCategory ? '' : 'active'}" data-cat="">${icon('shelf')}<span>Sabhi Kitabein</span><span class="count">${books.length}</span></button>`;
+      html += '<div class="drawer-label">Sections</div>';
+      CATS.forEach(c => {
+        html += `<button class="drawer-item ${currentCategory === c.key ? 'active' : ''}" data-cat="${c.key}">${icon(c.icon)}<span>${c.label}</span><span class="count">${counts[c.key] || 0}</span></button>`;
+      });
+      if (otherApps.length) {
+        html += '<div class="drawer-label">Anya Apps</div>';
+        otherApps.forEach(a => {
+          const enc = a.path.split('/').map(encodeURIComponent).join('/');
+          const href = a.path.charAt(0) === '/' ? enc : '../' + enc;
+          const badge = a.icon
+            ? `<img class="app-badge" src="${esc(a.icon.charAt(0) === '/' ? a.icon : '../' + a.icon)}" alt="" loading="lazy">`
+            : `<span class="app-badge">${esc(Array.from(a.name)[0] || '?')}</span>`;
+          html += `<a class="drawer-item app-item" href="${esc(href)}" data-app="${esc(a.id)}" title="${esc(a.desc || a.name)}">${badge}<span>${esc(a.name)}</span></a>`;
+        });
+      }
+      drawerSections.innerHTML = html;
+    }
+    /* ===== Anya Apps: root ki apps.json se ===== */
+    let otherApps = safeParse('adhupath_apps', []), lastAppsFetch = 0;
+    function safeAppPath(p) { return typeof p === 'string' && p.length > 0 && p.length < 200 && !/^[a-z][a-z0-9+.\-]*:/i.test(p) && p.indexOf('//') !== 0 && p.indexOf('\\') === -1; }
+    function normApps(j) {
+      const arr = Array.isArray(j) ? j : (j && Array.isArray(j.apps) ? j.apps : []);
+      return arr
+        .filter(a => a && a.enabled !== false && a.id !== 'adhupath' && typeof a.name === 'string' && a.name.trim() && safeAppPath(a.path))
+        .sort((x, y) => (Number(x.order) || 0) - (Number(y.order) || 0))
+        .map(a => ({ id: String(a.id || a.name), name: a.name.trim(), desc: typeof a.desc === 'string' ? a.desc : '', path: a.path, icon: safeAppPath(a.icon) ? a.icon : '' }));
+    }
+    async function loadOtherApps(force) {
+      if (!force && Date.now() - lastAppsFetch < 60000) return;
+      lastAppsFetch = Date.now();
+      try {
+        const r = await fetch('../apps.json', { cache: 'no-cache' });
+        if (!r.ok) throw new Error('apps.json ' + r.status);
+        otherApps = normApps(await r.json());
+        localStorage.setItem('adhupath_apps', JSON.stringify(otherApps));
+      } catch (e) { /* offline / file nahi */ }
+      renderDrawerSections();
+    }
+    drawerSections.addEventListener('click', e => {
+      const b = e.target.closest('.drawer-item');
+      if (!b || b.classList.contains('app-item')) return;
+      currentCategory = b.dataset.cat || '';
+      toggleDrawer(false);
+      navHomeBtn.click();
+      buildChips();
+      renderDrawerSections();
+      applyFilters();
+      window.scrollTo({ top: 0 });
+    });
+
+    /* ===== DRAWER ===== */
+    function toggleDrawer(open) {
+      if (open) { renderDrawerSections(); loadOtherApps(); }
+      drawer.classList.toggle('open', open);
+      drawerOverlay.classList.toggle('open', open);
+    }
+    document.querySelectorAll('.menu-open-btn').forEach(b => b.addEventListener('click', () => toggleDrawer(true)));
+    drawerOverlay.addEventListener('click', () => toggleDrawer(false));
+
+    /* ===== IMPORT / EXPORT ===== */
+    exportDataBtn.addEventListener('click', () => {
+      const backupData = {
+        app: 'adhupath',
+        adhupath_progress: safeParse('adhupath_progress', {}),
+        adhupath_favourites: safeParse('adhupath_favourites', []),
+        adhupath_categories: getCatMap(),
+        adhupath_theme: localStorage.getItem('adhupath_theme') || 'auto',
+        export_date: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `adhu-path_backup_${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      closeAllPopups();
+      showToast('Data export ho gaya (file download me)');
+    });
+    importDataBtn.addEventListener('click', () => importFileInput.click());
+    importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const imported = JSON.parse(event.target.result);
+          if (!imported || typeof imported !== 'object' || Array.isArray(imported)) throw new Error('File ka format sahi nahi hai');
+          const pick = (...names) => { for (const n of names) if (imported[n] !== undefined) return imported[n]; return undefined; };
+          const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+          const prog = pick('adhupath_progress', 'reading_progress');
+          if (isObj(prog)) localStorage.setItem('adhupath_progress', JSON.stringify(prog));
+          const favs = pick('adhupath_favourites', 'library_favourites');
+          if (Array.isArray(favs)) localStorage.setItem('adhupath_favourites', JSON.stringify(favs));
+          const cats = pick('adhupath_categories', 'library_categories');
+          if (isObj(cats)) localStorage.setItem('adhupath_categories', JSON.stringify(cats));
+          const th = pick('adhupath_theme', 'library_theme');
+          if (th === 'light' || th === 'dark' || th === 'auto') setTheme(th);
+          closeAllPopups();
+          renderHomeTabs();
+          renderYouTab();
+          showToast('Data import ho gaya');
+        } catch (err) {
+          closeAllPopups();
+          showToast('Ye sahi backup file nahi hai: ' + err.message, 4000);
+        }
+      };
+      reader.readAsText(file);
+      importFileInput.value = '';
+    });
+
+    /* ===== FAVOURITES ===== */
+    function getFavourites() {
+      const f = safeParse('adhupath_favourites', []);
+      return Array.isArray(f) ? f : [];
+    }
+    function toggleFavById(bookId) {
+      let favs = getFavourites();
+      favs = favs.includes(bookId) ? favs.filter(id => id !== bookId) : favs.concat([bookId]);
+      localStorage.setItem('adhupath_favourites', JSON.stringify(favs));
+      applyFilters();
+      if (detailBook) refreshDetailState();
+    }
+    /* ===== FILTER CHIPS (Sabhi / Favourites / bhasha) ===== */
+    /* Genre: data.js me "genre": "Itihas" ya "genre": ["Itihas", "Dharm"] (ya "Itihas, Dharm"). Bade-chhote akshar ka fark nahi padta. */
+    function bookGenres(b) {
+      let g = b.genre != null ? b.genre : b.genres;
+      if (g == null) return [];
+      if (!Array.isArray(g)) g = String(g).split(',');
+      const seen = {}, out = [];
+      g.forEach(x => {
+        const label = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+        const key = label.toLowerCase();
+        if (key && !seen[key]) { seen[key] = 1; out.push({ key: key, label: label }); }
+      });
+      return out;
+    }
+    function langCode(b) { return String(b.language || '').toLowerCase().split('-')[0]; }
+    function buildChips() {
+      const counts = {};
+      getAllBooks().forEach(b => { const l = langCode(b); if (l) counts[l] = (counts[l] || 0) + 1; });
+      const langs = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+      let html = '';
+      if (currentCategory) html += `<button class="chip cat-chip active" data-clear-cat="1" aria-label="Section hatayein">${icon((CATS.find(c => c.key === currentCategory) || {}).icon || 'shelf')}${esc(catLabel(currentCategory))}${icon('close')}</button>`;
+      html += `<button class="chip" data-filter="all">Sabhi</button>`;
+      html += `<button class="chip" data-filter="fav">${icon('heart_o')}Favourites</button>`;
+      langs.forEach(l => { html += `<button class="chip" data-filter="lang:${esc(l)}">${esc(langName(l))}</button>`; });
+      const gc = {}, gl = {};
+      getAllBooks().forEach(b => bookGenres(b).forEach(g => { gc[g.key] = (gc[g.key] || 0) + 1; if (!gl[g.key]) gl[g.key] = g.label; }));
+      Object.keys(gc).sort((x, y) => gc[y] - gc[x] || collator.compare(gl[x], gl[y])).forEach(k => {
+        html += `<button class="chip" data-filter="genre:${esc(k)}">${esc(gl[k])}</button>`;
+      });
+      chipRow.innerHTML = html;
+      syncChips();
+    }
+    function syncChips() {
+      chipRow.querySelectorAll('.chip[data-filter]').forEach(c => c.classList.toggle('active', c.dataset.filter === currentFilter));
+    }
+    chipRow.addEventListener('click', e => {
+      const c = e.target.closest('.chip');
+      if (!c) return;
+      if (c.dataset.clearCat) { currentCategory = ''; buildChips(); renderDrawerSections(); applyFilters(); return; }
+      currentFilter = c.dataset.filter;
+      syncChips();
+      applyFilters();
+    });
+
+    /* ===== KRAM (SORT) ===== */
+    const SORTS = [
+      { key: 'default', label: 'Pehle jaisa (default)' },
+      { key: 'new', label: 'Naye pehle' },
+      { key: 'title', label: 'Naam (A se Z)' },
+      { key: 'author', label: 'Lekhak (A se Z)' },
+      { key: 'year', label: 'Saal (naye pehle)' }
+    ];
+    const collator = new Intl.Collator(['hi', 'en'], { numeric: true, sensitivity: 'base' });
+    function sortBooks(list) {
+      const l = list.slice();
+      if (currentSort === 'new') l.sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+      else if (currentSort === 'title') l.sort((a, b) => collator.compare(String(a.title || ''), String(b.title || '')));
+      else if (currentSort === 'year') l.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+      else if (currentSort === 'author') l.sort((a, b) => collator.compare(String(a.author || ''), String(b.author || '')));
+      return l;
+    }
+    function renderSortMenu() {
+      sortMenu.innerHTML = SORTS.map(o => `<button class="popup-item ${currentSort === o.key ? 'on' : ''}" data-sort="${o.key}" role="menuitem"><span>${o.label}</span>${icon('check_circle', 'chk')}</button>`).join('');
+      sortBtn.classList.toggle('on', currentSort !== 'default');
+    }
+    function openSortMenu() {
+      renderSortMenu();
+      const r = sortBtn.getBoundingClientRect();
+      sortMenu.style.top = (r.bottom + 8) + 'px';
+      sortMenu.classList.add('open');
+      popupBackdrop.classList.remove('dim');
+      popupBackdrop.classList.add('open');
+    }
+    sortBtn.addEventListener('click', () => { sortMenu.classList.contains('open') ? closeAllPopups() : openSortMenu(); });
+    sortMenu.addEventListener('click', e => {
+      const b = e.target.closest('[data-sort]');
+      if (!b) return;
+      currentSort = b.dataset.sort;
+      localStorage.setItem('adhupath_sort', currentSort);
+      closeAllPopups();
+      renderSortMenu();
+      applyFilters();
+    });
+
+    /* ===== PROGRESS ===== */
+    function saveProgress(bookId, page, total, percent, extra) {
+      const saved = safeParse('adhupath_progress', {});
+      saved[bookId] = Object.assign({}, saved[bookId] || {}, {
+        page: page, total: total, percent: percent, timestamp: Date.now()
+      }, extra || {});
+      localStorage.setItem('adhupath_progress', JSON.stringify(saved));
+    }
+    function getProgress(bookId) {
+      const saved = safeParse('adhupath_progress', {});
+      return saved[bookId] || null;
+    }
+
+    /* ===== TABS ===== */
+    navHomeBtn.addEventListener('click', () => {
+      navHomeBtn.classList.add('active'); navYouBtn.classList.remove('active');
+      tabHome.classList.add('active'); tabYou.classList.remove('active');
+      renderHomeTabs();
+    });
+    navYouBtn.addEventListener('click', () => {
+      navYouBtn.classList.add('active'); navHomeBtn.classList.remove('active');
+      tabYou.classList.add('active'); tabHome.classList.remove('active');
+      renderYouTab();
+    });
+
+    /* ===== HOME RENDER ===== */
+    function renderRecentBooks() {
+      const saved = safeParse('adhupath_progress', {});
+      const readBooks = getAllBooks().filter(b => saved[b.id]);
+      if (readBooks.length === 0) { recentSection.style.display = 'none'; return; }
+      readBooks.sort((a, b) => saved[b.id].timestamp - saved[a.id].timestamp);
+      recentContainer.innerHTML = '';
+      readBooks.slice(0, 2).forEach(book => {
+        const prog = saved[book.id];
+        const card = document.createElement('div');
+        card.className = 'recent-card';
+        card.innerHTML = `
+          ${miniCover(book)}
+          <div class="recent-info">
+            <div class="title">${esc(book.title)}</div>
+            <div class="recent-progress-bar"><div class="recent-progress-fill" style="width: ${Number(prog.percent) || 0}%"></div></div>
+            <div class="meta">${progressMeta(book, prog)}</div>
+          </div>`;
+        card.addEventListener('click', () => showDetail(book));
+        recentContainer.appendChild(card);
+      });
+      recentSection.style.display = 'block';
+    }
+
+    function renderBooks(books, emptyMsg) {
+      booksGrid.innerHTML = '';
+      if (!books || books.length === 0) {
+        booksGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text-muted);">${esc(emptyMsg || 'Koi kitab nahi mili!')}</div>`;
+        return;
+      }
+      const favs = getFavourites();
+      books.forEach(book => {
+        const isFav = favs.includes(book.id);
+        const coverSrc = assetUrl(book.cover);
+        const card = document.createElement('div');
+        card.className = 'book-card';
+        card.innerHTML = `
+          <div class="cover-container">
+            <div class="cover-ph">${icon('auto_stories')}<small>${esc(book.title)}</small></div>
+            <button class="fav-btn ${isFav ? 'active' : ''}" aria-label="Favourite">
+              <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </button>
+            ${coverSrc ? `<img src="${esc(coverSrc)}" alt="${esc(book.title)}" class="cover-img" loading="lazy" onerror="this.style.display='none'">` : ''}
+            <span class="badge">${esc(book.format)}</span>
+            ${downloadedIds.has(book.id) ? '<span class="dl-tick" title="Download ho chuki hai">' + icon('tick') + '</span>' : ''}
+          </div>
+          <div class="book-info">
+            <div class="book-title" title="${esc(book.title)}">${esc(book.title)}</div>
+            <div class="book-author" title="${esc(book.author)}">${esc(book.author || 'Unknown')}</div>
+          </div>`;
+        card.querySelector('.fav-btn').addEventListener('click', (e) => { e.stopPropagation(); toggleFavById(book.id); });
+        card.addEventListener('click', () => showDetail(book));
+        booksGrid.appendChild(card);
+      });
+    }
+
+    function applyFilters() {
+      const q = searchInput.value.toLowerCase().trim();
+      let list = getAllBooks();
+      if (currentCategory) list = list.filter(b => bookCategory(b) === currentCategory);
+      let title = 'Sabhi Kitabein', ico = 'shelf';
+      if (currentFilter === 'fav') {
+        const favs = getFavourites();
+        list = list.filter(b => favs.includes(b.id));
+        title = 'Pasandida Kitabein'; ico = 'heart_o';
+      } else if (currentFilter === 'dl') {
+        // Fallback filter implementation
+        list = list.filter(b => downloadedIds.has(b.id));
+        title = 'Downloaded Kitabein'; ico = 'download_for_offline';
+      } else if (currentFilter.indexOf('genre:') === 0) {
+        const gk = currentFilter.slice(6);
+        list = list.filter(b => bookGenres(b).some(g => g.key === gk));
+        const gb = getAllBooks().map(bookGenres).reduce((a, x) => a.concat(x), []).find(g => g.key === gk);
+        title = (gb ? gb.label : gk) + ' Kitabein';
+      } else if (currentFilter.indexOf('lang:') === 0) {
+        const code = currentFilter.slice(5);
+        list = list.filter(b => langCode(b) === code);
+        title = langName(code) + ' Kitabein';
+      }
+      if (q) {
+        list = list.filter(b =>
+          String(b.title || '').toLowerCase().includes(q) ||
+          bookGenres(b).some(g => g.key.includes(q)) ||
+          String(b.publisher || '').toLowerCase().includes(q) ||
+          String(b.description || '').toLowerCase().includes(q) ||
+          String(b.year || '').includes(q) ||
+          (b.author && String(b.author).toLowerCase().includes(q))
+        );
+      }
+      list = sortBooks(list);
+      if (currentCategory) { title = catLabel(currentCategory) + ' \u2022 ' + title; }
+      allTitle.innerHTML = icon(ico) + esc(title);
+      let msg = 'Koi kitab nahi mili!';
+      if (!q && currentCategory && currentFilter === 'all') msg = 'Is section me abhi koi kitab nahi hai. Kitab kholkar uske vivaran me section chunein.';
+      else if (!q && currentFilter === 'fav') msg = 'Abhi koi favourite nahi hai. Kisi kitab ke dil (heart) par tap karein.';
+      else if (!q && currentFilter === 'dl') msg = 'Abhi koi kitab download nahi hui. Kitab kholkar Download dabayein.';
+      renderBooks(list, msg);
+    }
+    searchInput.addEventListener('input', applyFilters);
+
+    function renderHomeTabs() { renderRecentBooks(); applyFilters(); }
+
+    function renderYouTab() {
+      // 1. Reading History (Horizontal Carousel)
+      historyList.innerHTML = '';
+      const saved = safeParse('adhupath_progress', {});
+      const readBooks = getAllBooks().filter(b => saved[b.id]);
+      if (readBooks.length === 0) {
+        historyList.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;width:100%;">Abhi tak koi kitab padhna shuru nahi kiya!</div>`;
+      } else {
+        readBooks.sort((a, b) => saved[b.id].timestamp - saved[a.id].timestamp);
+        readBooks.forEach(book => {
+          const prog = saved[book.id];
+          const coverSrc = assetUrl(book.cover);
+          const card = document.createElement('div');
+          card.className = 'history-card';
+          card.innerHTML = `
+            <div class="cover-container">
+              <div class="cover-ph" style="font-size:20px;">${icon('auto_stories')}</div>
+              ${coverSrc ? `<img src="${esc(coverSrc)}" alt="${esc(book.title)}" class="cover-img" loading="lazy" onerror="this.style.display='none'">` : ''}
+              <div class="progress-line"><div class="progress-fill" style="width: ${Number(prog.percent) || 0}%"></div></div>
+            </div>
+            <div class="history-card-info">
+              <div class="history-card-title" title="${esc(book.title)}">${esc(book.title)}</div>
+              <div class="history-card-sub">${Number(prog.percent) || 0}% poora</div>
+            </div>`;
+          card.addEventListener('click', () => showDetail(book));
+          historyList.appendChild(card);
+        });
+      }
+
+      // 2. Downloaded Count & List Refresh
+      if (youDlCount) youDlCount.textContent = downloadedIds.size;
+      if (youDlOpen) renderDownloadedBooksList();
+    }
+
+    function renderDownloadedBooksList() {
+      if (!youDlList) return;
+      youDlList.innerHTML = '';
+      const dlBooks = getAllBooks().filter(b => downloadedIds.has(b.id));
+      if (dlBooks.length === 0) {
+        youDlList.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">Abhi koi kitab download nahi hui hai.</div>`;
+        return;
+      }
+      const grid = document.createElement('div');
+      grid.className = 'books-grid';
+      dlBooks.forEach(book => {
+        const coverSrc = assetUrl(book.cover);
+        const isFav = getFavourites().includes(book.id);
+        const card = document.createElement('div');
+        card.className = 'book-card';
+        card.innerHTML = `
+          <div class="cover-container">
+            <div class="cover-ph">${icon('auto_stories')}<small>${esc(book.title)}</small></div>
+            <button class="fav-btn ${isFav ? 'active' : ''}" aria-label="Favourite">
+              <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </button>
+            ${coverSrc ? `<img src="${esc(coverSrc)}" alt="${esc(book.title)}" class="cover-img" loading="lazy" onerror="this.style.display='none'">` : ''}
+            <span class="badge">${esc(book.format)}</span>
+            <span class="dl-tick" title="Downloaded">${icon('tick')}</span>
+          </div>
+          <div class="book-info">
+            <div class="book-title" title="${esc(book.title)}">${esc(book.title)}</div>
+            <div class="book-author" title="${esc(book.author)}">${esc(book.author || 'Unknown')}</div>
+          </div>`;
+        card.querySelector('.fav-btn').addEventListener('click', (e) => { e.stopPropagation(); toggleFavById(book.id); });
+        card.addEventListener('click', () => showDetail(book));
+        grid.appendChild(card);
+      });
+      youDlList.appendChild(grid);
+    }
+
+    /* ===== OFFLINE DOWNLOADS / CACHE ===== */
+    function saveDownloadedIds() {
+      localStorage.setItem('adhupath_downloads', JSON.stringify([...downloadedIds]));
+    }
+
+    /* ----- IndexedDB (http / IP par) ----- */
+    const IDB_NAME = 'adhupath-db', IDB_STORE = 'books';
+    function idbRun(mode, fn) {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('Is browser me IndexedDB nahi hai')); return; }
+        const open = indexedDB.open(IDB_NAME, 1);
+        open.onupgradeneeded = () => { open.result.createObjectStore(IDB_STORE); };
+        open.onerror = () => reject(open.error || new Error('IndexedDB nahi khuli'));
+        open.onsuccess = () => {
+          const db = open.result;
+          let out;
+          try {
+            const tx = db.transaction(IDB_STORE, mode);
+            const req = fn(tx.objectStore(IDB_STORE));
+            if (req) req.onsuccess = () => { out = req.result; };
+            tx.oncomplete = () => { db.close(); resolve(out); };
+            tx.onerror = () => { db.close(); reject(tx.error); };
+            tx.onabort = () => { db.close(); reject(tx.error || new Error('IndexedDB abort')); };
+          } catch (e) { db.close(); reject(e); }
+        };
+      });
+    }
+    const idbGet = k => idbRun('readonly', s => s.get(k));
+    const idbPut = (k, v) => idbRun('readwrite', s => s.put(v, k));
+    const idbDel = k => idbRun('readwrite', s => s.delete(k));
+    const idbKeys = () => idbRun('readonly', s => s.getAllKeys());
+    const idbClear = () => idbRun('readwrite', s => s.clear());
+    async function idbTotalSize() {
+      const recs = await idbRun('readonly', s => s.getAll());
+      return (recs || []).reduce((a, r) => a + ((r && r.size) || 0), 0);
+    }
+
+    async function savedUrls() {
+      if (useIDB) return new Set(await idbKeys());
+      const cache = await caches.open(CACHE_SAVED);
+      return new Set((await cache.keys()).map(r => r.url));
+    }
+
+    async function migrateLegacyStores() {
+      try {
+        if (window.caches) {
+          for (const [oldN, newN] of [['library-books-saved', CACHE_SAVED], ['library-books-session', CACHE_SESSION]]) {
+            if (!(await caches.has(oldN))) continue;
+            const oc = await caches.open(oldN), nc = await caches.open(newN);
+            for (const r of await oc.keys()) {
+              const resp = await oc.match(r);
+              if (resp) { await nc.put(r, resp); await oc.delete(r); }
+            }
+            if ((await oc.keys()).length === 0) await caches.delete(oldN);
+          }
+        }
+      } catch (e) { console.warn('cache migrate:', e); }
+      try {
+        if (!window.indexedDB) return;
+        const db = await new Promise(res => {
+          const r = indexedDB.open('library-db');
+          r.onupgradeneeded = () => { try { r.transaction.abort(); } catch (e) {} };
+          r.onerror = () => res(null); r.onblocked = () => res(null); r.onsuccess = () => res(r.result);
+        });
+        if (!db) return;
+        if (db.objectStoreNames.contains('books')) {
+          const run = (mode, fn) => new Promise((res, rej) => {
+            const tx = db.transaction('books', mode); let out;
+            const rq = fn(tx.objectStore('books'));
+            if (rq) rq.onsuccess = () => { out = rq.result; };
+            tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+          });
+          for (const k of await run('readonly', st => st.getAllKeys())) {
+            const rec = await run('readonly', st => st.get(k));
+            if (rec) { await idbPut(k, rec); await run('readwrite', st => st.delete(k)); }
+          }
+        }
+        db.close();
+        indexedDB.deleteDatabase('library-db');
+      } catch (e) { console.warn('idb migrate:', e); }
+    }
+
+    async function reconcileDownloads() {
+      try {
+        const urls = await savedUrls();
+        const found = new Set();
+        getAllBooks().forEach(b => { if (urls.has(absUrl(b.file))) found.add(b.id); });
+        const changed = found.size !== downloadedIds.size || [...found].some(id => !downloadedIds.has(id));
+        downloadedIds = found;
+        saveDownloadedIds();
+        if (changed) { applyFilters(); if (detailBook) refreshDetailState(); }
+      } catch (e) {}
+    }
+
+    async function downloadBook(book, onProgress) {
+      const url = absUrl(book.file);
+      if (useIDB) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Server ne ' + res.status + ' diya');
+        const total = parseInt(res.headers.get('content-length'), 10) || 0;
+        const type = res.headers.get('content-type') || '';
+        let blob;
+        if (res.body && res.body.getReader) {
+          const rd = res.body.getReader();
+          const chunks = [];
+          let loaded = 0;
+          for (;;) {
+            const { done, value } = await rd.read();
+            if (done) break;
+            chunks.push(value);
+            loaded += value.byteLength;
+            onProgress(total ? Math.min(0.99, loaded / total) : -1);
+          }
+          blob = new Blob(chunks, { type: type });
+        } else {
+          onProgress(-1);
+          blob = await res.blob();
+        }
+        if (!blob.size) throw new Error('File khali aayi');
+        await idbPut(url, { blob: blob, size: blob.size, savedAt: Date.now() });
+      } else {
+        const saved = await caches.open(CACHE_SAVED);
+        const session = await caches.open(CACHE_SESSION);
+        const hit = await session.match(url);
+        if (hit) {
+          await saved.put(url, hit.clone());
+          onProgress(1);
+        } else {
+          const res = await fetch(url, { headers: { 'X-Adhupath-Download': '1' } });
+          if (!res.ok) throw new Error('Server ne ' + res.status + ' diya');
+          const total = parseInt(res.headers.get('content-length'), 10) || 0;
+          let toStore = res;
+          if (res.body && typeof TransformStream !== 'undefined') {
+            let loaded = 0;
+            const ts = new TransformStream({
+              transform(chunk, ctrl) {
+                loaded += chunk.byteLength;
+                onProgress(total ? Math.min(0.99, loaded / total) : -1);
+                ctrl.enqueue(chunk);
+              }
+            });
+            toStore = new Response(res.body.pipeThrough(ts), { status: 200, headers: res.headers });
+          } else {
+            onProgress(-1);
+          }
+          await saved.put(url, toStore);
+        }
+      }
+      downloadedIds.add(book.id);
+      saveDownloadedIds();
+    }
+
+    async function removeDownload(book) {
+      const url = absUrl(book.file);
+      if (useIDB) {
+        await idbDel(url);
+      } else {
+        const saved = await caches.open(CACHE_SAVED);
+        await saved.delete(url);
+      }
+      downloadedIds.delete(book.id);
+      saveDownloadedIds();
+    }
+
+    async function startDownload(book) {
+      if (useIDB && !window.indexedDB) {
+        showToast('Is browser me download supported nahi hai');
+        return;
+      }
+      if (activeDownloads.has(book.id)) return;
+      activeDownloads.set(book.id, 0);
+      if (detailBook && detailBook.id === book.id) refreshDetailState();
+      try {
+        await downloadBook(book, p => {
+          activeDownloads.set(book.id, p);
+          if (detailBook && detailBook.id === book.id) updateDownloadButton();
+        });
+        showToast(useIDB
+          ? 'Download ho gayi. Ab kitab seedha phone ke storage se khulegi'
+          : 'Download ho gayi. Ab offline bhi padh sakte hain');
+      } catch (err) {
+        const quota = err && err.name === 'QuotaExceededError';
+        showToast(quota ? 'Phone mein jagah kam hai, download nahi hui' : 'Download nahi hui: ' + (err && err.message ? err.message : err), 4000);
+        try { await removeDownload(book); } catch (e) {}
+      } finally {
+        activeDownloads.delete(book.id);
+        applyFilters();
+        if (detailBook && detailBook.id === book.id) refreshDetailState();
+        if (tabYou.classList.contains('active')) renderYouTab();
+      }
+    }
+
+    async function exitSession() {
+      try { if (!useIDB) await caches.delete(CACHE_SESSION); } catch (e) {}
+      $('exitMsg').textContent = useIDB
+        ? 'Is mode (http) me bina download wali kitabein cache hoti hi nahi. Progress, favourites, theme aur downloaded kitabein surakshit hain.'
+        : 'Bina download wali kitabein cache se hata di gayi hain. Progress, favourites, theme, covers aur downloaded kitabein surakshit hain.';
+      exitScreen.classList.add('open');
+      try { window.close(); } catch (e) {}
+    }
+    exitBack.addEventListener('click', () => exitScreen.classList.remove('open'));
+
+    async function clearAllCache() {
+      try {
+        if (useIDB) {
+          await idbClear();
+        } else {
+          await caches.delete(CACHE_SESSION);
+          await caches.delete(CACHE_SAVED);
+        }
+      } catch (e) {}
+      downloadedIds = new Set();
+      saveDownloadedIds();
+      applyFilters();
+      if (detailBook) refreshDetailState();
+      if (tabYou.classList.contains('active')) renderYouTab();
+      showToast('Sara cache saaf ho gaya');
+    }
+
+    /* ----- Power menu ----- */
+    async function updatePowerInfo() {
+      let text = `Downloaded: ${downloadedIds.size} kitabein`;
+      powerInfo.textContent = text + (useIDB ? ' • HTTP mode' : '');
+      try {
+        if (useIDB) {
+          const total = await idbTotalSize();
+          text += (total ? ` • ${fmtBytes(total)}` : '') + ' • HTTP mode';
+        } else if (navigator.storage && navigator.storage.estimate) {
+          const est = await navigator.storage.estimate();
+          if (est && est.usage) text += ` • Storage: ${fmtBytes(est.usage)}`;
+        }
+      } catch (e) {}
+      powerInfo.textContent = text;
+    }
+    function openPowerMenu() {
+      toggleDrawer(false);
+      sortMenu.classList.remove('open');
+      powerMenu.classList.add('open');
+      popupBackdrop.classList.add('open', 'dim');
+      updatePowerInfo();
+    }
+    function closePowerMenu() {
+      powerMenu.classList.remove('open');
+      popupBackdrop.classList.remove('open', 'dim');
+    }
+    function closeAllPopups() {
+      powerMenu.classList.remove('open');
+      sortMenu.classList.remove('open');
+      popupBackdrop.classList.remove('open', 'dim');
+    }
+    powerBtn.addEventListener('click', () => {
+      powerMenu.classList.contains('open') ? closePowerMenu() : openPowerMenu();
+    });
+    popupBackdrop.addEventListener('click', closeAllPopups);
+    exitBtn.addEventListener('click', () => { closePowerMenu(); exitSession(); });
+    clearAllBtn.addEventListener('click', async () => {
+      closePowerMenu();
+      const ok = await confirmDialog(
+        'Sara cache saaf karein?',
+        'Download ki hui sabhi kitabein aur khuli hui kitabon ka cache hat jayega. Progress, favourites aur theme surakshit rahenge.',
+        'Haan, saaf karein'
+      );
+      if (ok) clearAllCache();
+    });
+
+    /* ===== BOOK DETAIL SCREEN ===== */
+    function showDetail(book) {
+      detailBook = book;
+      detailSizeText = '';
+      descOpen = false;
+      const coverSrc = assetUrl(book.cover);
+      detailCover.innerHTML =
+        `<div class="cover-ph">${icon('auto_stories')}<small>${esc(book.title)}</small></div>` +
+        (coverSrc ? `<img class="cover-img" src="${esc(coverSrc)}" alt="" onerror="this.style.display='none'">` : '');
+      detailTitle.textContent = book.title;
+      detailAuthor.textContent = book.author || 'Adhu Path';
+      refreshDetailState();
+      detailModal.classList.add('active');
+      try {
+        history.pushState({ detail: true }, '');
+        detailHistoryPushed = true;
+      } catch (e) { detailHistoryPushed = false; }
+      loadSizeHint(book);
+    }
+
+    function closeDetailUI() {
+      detailModal.classList.remove('active');
+      detailBook = null;
+    }
+
+    detailBack.addEventListener('click', () => {
+      if (detailHistoryPushed) { detailHistoryPushed = false; history.back(); }
+      else closeDetailUI();
+    });
+
+    async function loadSizeHint(book) {
+      try {
+        const url = absUrl(book.file);
+        let len = 0;
+        if (useIDB) {
+          const rec = await idbGet(url).catch(() => null);
+          if (rec && rec.size) len = rec.size;
+        } else if (hasCacheAPI) {
+          const saved = await caches.open(CACHE_SAVED);
+          const hit = await saved.match(url);
+          if (hit) len = parseInt(hit.headers.get('content-length'), 10) || 0;
+        }
+        if (!len && navigator.onLine) {
+          const r = await fetch(url, { method: 'HEAD' });
+          if (r.ok) len = parseInt(r.headers.get('content-length'), 10) || 0;
+        }
+        if (len && detailBook && detailBook.id === book.id) {
+          detailSizeText = fmtBytes(len);
+          refreshDetailState();
+        }
+      } catch (e) {}
+    }
+
+    function updateDownloadButton() {
+      if (!detailBook) return;
+      const id = detailBook.id;
+      detailDownload.classList.remove('done');
+      dlFill.style.width = '0';
+      if (activeDownloads.has(id)) {
+        const p = activeDownloads.get(id);
+        const pct = p > 0 ? Math.round(p * 100) : 0;
+        dlLabel.innerHTML = `<span class="spinner-sm"></span>${p > 0 ? 'Download ho rahi hai… ' + pct + '%' : 'Download ho rahi hai…'}`;
+        dlFill.style.width = (p > 0 ? pct : 8) + '%';
+      } else if (downloadedIds.has(id)) {
+        detailDownload.classList.add('done');
+        dlLabel.innerHTML = icon('check_circle') + 'Downloaded (hatayein)';
+      } else {
+        dlLabel.innerHTML = icon('download') + 'Download';
+      }
+    }
+
+    function refreshDetailState() {
+      if (!detailBook) return;
+      const book = detailBook;
+      const prog = getProgress(book.id);
+      const tags = [`<span class="tag">${esc(String(book.format || '').toUpperCase())}</span>`];
+      const lang = langName(book.language);
+      if (lang) tags.push(`<span class="tag">${esc(lang)}</span>`);
+      const yr = Number(book.year);
+      if (yr >= 1000 && yr <= 2100) tags.push(`<span class="tag">${yr}</span>`);
+      const pg = Number(book.pages);
+      if (pg > 0) tags.push(`<span class="tag">${pg} pannay</span>`);
+      if (book.publisher) tags.push(`<span class="tag">Prakashak: ${esc(book.publisher)}</span>`);
+      bookGenres(book).forEach(g => tags.push(`<span class="tag">${esc(g.label)}</span>`));
+      if (detailSizeText) tags.push(`<span class="tag">${icon('folder_copy')}${esc(detailSizeText)}</span>`);
+      if (downloadedIds.has(book.id)) tags.push('<span class="tag ok">' + icon('check_circle') + 'Offline uplabdh</span>');
+      const bc = bookCategory(book);
+      if (bc) tags.push(`<span class="tag">${icon((CATS.find(c => c.key === bc) || {}).icon || 'shelf')}${esc(catLabel(bc))}</span>`);
+      detailTags.innerHTML = tags.join('');
+      const desc = String(book.description || '').trim();
+      if (desc) {
+        const long = desc.length > 120;
+        detailDesc.hidden = false;
+        detailDesc.innerHTML = `<p class="${long && !descOpen ? 'clamp' : ''}">${esc(desc)}</p>` +
+          (long ? `<button type="button" class="desc-more">${descOpen ? 'Kam dikhayein' : 'Aur padhein'}</button>` : '');
+      } else { detailDesc.hidden = true; detailDesc.innerHTML = ''; }
+
+      if (prog && prog.percent > 0) {
+        detailProgress.innerHTML =
+          `<div class="bar"><div style="width:${Number(prog.percent) || 0}%"></div></div>${esc(progressMeta(book, prog))}`;
+        detailOpen.innerHTML = icon('play') + `Jaari rakhein (${prog.percent}%)`;
+      } else {
+        detailProgress.textContent = 'Abhi tak padhna shuru nahi kiya';
+        detailOpen.innerHTML = icon('auto_stories') + 'Padhna shuru karein';
+      }
+
+      const isFav = getFavourites().includes(book.id);
+      detailFav.classList.toggle('on', isFav);
+      detailFav.innerHTML = icon(isFav ? 'heart' : 'heart_o') + (isFav ? 'Favourite hai' : 'Favourite');
+      detailCats.innerHTML = CATS.map(c => `<button class="cat-pick ${bc === c.key ? 'on' : ''}" data-cat="${c.key}">${icon(c.icon)}${c.label}</button>`).join('');
+      updateDownloadButton();
+    }
+
+    detailDesc.addEventListener('click', e => {
+      if (e.target.closest('.desc-more')) { descOpen = !descOpen; refreshDetailState(); }
+    });
+    detailOpen.addEventListener('click', () => {
+      if (!detailBook) return;
+      const prog = getProgress(detailBook.id);
+      openBook(detailBook, prog ? prog.page : null);
+    });
+    detailFav.addEventListener('click', () => { if (detailBook) toggleFavById(detailBook.id); });
+    detailCats.addEventListener('click', e => {
+      const b = e.target.closest('.cat-pick');
+      if (!b || !detailBook) return;
+      const now = bookCategory(detailBook);
+      const next = now === b.dataset.cat ? '' : b.dataset.cat;
+      setBookCategory(detailBook.id, next);
+      refreshDetailState();
+      renderDrawerSections();
+      applyFilters();
+      showToast(next ? catLabel(next) + ' section me jod di' : 'Section hata diya');
+    });
+    detailDownload.addEventListener('click', async () => {
+      if (!detailBook) return;
+      const book = detailBook;
+      if (activeDownloads.has(book.id)) return;
+      if (downloadedIds.has(book.id)) {
+        const ok = await confirmDialog('Download hatayein?', 'Ye kitab offline se hat jayegi. Aapki progress surakshit rahegi.', 'Haan, hatayein');
+        if (ok) {
+          try { await removeDownload(book); } catch (e) {}
+          applyFilters();
+          if (detailBook && detailBook.id === book.id) refreshDetailState();
+          if (tabYou.classList.contains('active')) renderYouTab();
+          showToast('Download hata di gayi');
+        }
+        return;
+      }
+      startDownload(book);
+    });
+
+    /* ===== READER SETTINGS (accessibility) ===== */
+    const DEFAULT_SETTINGS = { theme: 'normal', tint: 0, dim: 0, fs: 100, ff: 'default', lh: 0 };
+    let settings = Object.assign({}, DEFAULT_SETTINGS, safeParse('adhupath_reader', {}));
+    const THEMES = {
+      normal: { bg: '#ffffff', fg: '#111111', stage: '#202624', pdf: 'none' },
+      sepia:  { bg: '#f4ecd8', fg: '#5b4636', stage: '#bfae8a', pdf: 'sepia(0.55) brightness(0.97) contrast(0.95)' },
+      night:  { bg: '#121212', fg: '#e0e0e0', stage: '#0a0a0a', pdf: 'invert(1) hue-rotate(180deg) brightness(0.9)' },
+      grey:   { bg: '#d6d6d6', fg: '#222222', stage: '#8a8a8a', pdf: 'grayscale(1) brightness(0.88) contrast(1.05)' }
+    };
+    const FONTS = {
+      serif: "'Noto Serif Devanagari','Noto Serif',Georgia,'Times New Roman',serif",
+      sans: "'Noto Sans Devanagari','Noto Sans',Roboto,'Segoe UI',Arial,sans-serif",
+      easy: "'Lexend','Verdana','Tahoma','Comic Sans MS','Noto Sans Devanagari',sans-serif"
+    };
+
+    function persistSettings() {
+      localStorage.setItem('adhupath_reader', JSON.stringify(settings));
+    }
+
+    function epubCss() {
+      const t = THEMES[settings.theme] || THEMES.normal;
+      const themed = settings.theme !== 'normal';
+      const sized = settings.fs !== 100;
+      const fontSet = settings.ff !== 'default' && FONTS[settings.ff];
+      const rules = [];
+      if (fontSet && settings.ff === 'serif') {
+        rules.push(`@font-face{font-family:'Noto Serif Devanagari';src:url('${absUrl('fonts/NotoSerifDevanagari.ttf')}') format('truetype');font-weight:400 700;font-style:normal;font-display:swap;}`);
+      }
+      let body = '';
+      if (themed) body += `background:${t.bg} !important;color:${t.fg} !important;`;
+      if (fontSet) body += `font-family:${FONTS[settings.ff]} !important;`;
+      if (settings.lh > 0) body += `line-height:${settings.lh / 10} !important;`;
+      if (sized) body += 'font-size:1rem !important;';
+      if (body) rules.push(`body{${body}}`);
+      if (sized) rules.push(`html{font-size:${settings.fs}% !important;}`);
+      const kids = 'p,div,span,li,td,th,blockquote,a,em,strong,i,b,section,article,font,dd,dt,pre,cite';
+      let k = '';
+      if (themed) k += `color:${t.fg} !important;background-color:transparent !important;`;
+      if (fontSet) k += 'font-family:inherit !important;';
+      if (settings.lh > 0) k += 'line-height:inherit !important;';
+      if (sized) k += 'font-size:1em !important;';
+      if (k) rules.push(`${kids}{${k}}`);
+      if (themed) rules.push(`h1,h2,h3,h4,h5,h6{color:${t.fg} !important;}a{text-decoration:underline;}`);
+      return rules.join('\n');
+    }
+
+    function fixEpubLists(d) {
+      try {
+        const win = d.defaultView;
+        if (!win) return;
+        d.querySelectorAll('ul, ol').forEach(l => {
+          if (l.dataset.libFix) return;
+          let first = null;
+          for (const c of l.children) { if (c.tagName === 'LI') { first = c; break; } }
+          if (!first) return;
+          const cl = win.getComputedStyle(l), ci = win.getComputedStyle(first);
+          if (!ci.listStyleType || ci.listStyleType === 'none') return;
+          l.dataset.libFix = '1';
+          for (const c of l.children) {
+            if (c.tagName === 'LI' && win.getComputedStyle(c).display === 'block') c.style.setProperty('display', 'list-item', 'important');
+          }
+          if (ci.listStylePosition === 'inside') return;
+          const fs = parseFloat(ci.fontSize) || 16;
+          const indent = (parseFloat(cl.paddingLeft) || 0) + (parseFloat(cl.marginLeft) || 0) +
+                         (parseFloat(ci.paddingLeft) || 0) + (parseFloat(ci.marginLeft) || 0);
+          const need = (l.tagName === 'OL' ? 2.1 : 1.7);
+          if (indent < fs * 1.3) l.style.setProperty('padding-left', need + 'em', 'important');
+        });
+      } catch (e) {}
+    }
+
+    function decodeCssEntities(css) {
+      return css.replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&quot;/g, '"')
+                .replace(/&apos;|&#39;|&#x27;/g, "'").replace(/&amp;/g, '&');
+    }
+    function fixStyleEntities(html) {
+      return String(html).replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, a, css, c) =>
+        /&(gt|lt|quot|apos|amp|#39|#x27);/.test(css) ? a + decodeCssEntities(css) + c : m);
+    }
+    function fixStyleTags(d) {
+      try {
+        d.querySelectorAll('style').forEach(st => {
+          if (st.id === 'lib-user-style') return;
+          const t = st.textContent;
+          if (/&(gt|lt|quot|apos|amp|#39|#x27);/.test(t)) st.textContent = decodeCssEntities(t);
+        });
+      } catch (e) {}
+    }
+
+    function epubRecountContents(contents) {
+      if (!rendition || !contents) return;
+      if (typeof contents.expand === 'function') contents.expand();
+      else if (rendition.views) rendition.views().forEach(v => { try { if (v.contents === contents && v.expand) v.expand(); } catch (e) {} });
+    }
+    function epubRecountAll() {
+      try { rendition.getContents().forEach(c => { try { epubRecountContents(c); } catch (e) {} }); } catch (e) {}
+    }
+    function watchEpubSize(contents) {
+      try {
+        const d = contents.document;
+        if (!d || d.__libSizeWatch) return;
+        d.__libSizeWatch = true;
+        let t = null;
+        const kick = () => { clearTimeout(t); t = setTimeout(() => { try { epubRecountContents(contents); } catch (e) {} }, 60); };
+        [250, 800, 1800, 3600].forEach(ms => setTimeout(kick, ms));
+        d.addEventListener('load', kick, true);
+        if (d.fonts) {
+          d.fonts.ready.then(kick).catch(() => {});
+          if (d.fonts.addEventListener) d.fonts.addEventListener('loadingdone', kick);
+        }
+      } catch (e) {}
+    }
+
+    function applyEpubStyle(contents) {
+      try {
+        const d = contents.document;
+        watchEpubSize(contents);
+        fixStyleTags(d);
+        fixEpubLists(d);
+        setTimeout(() => fixEpubLists(d), 500);
+        let el = d.getElementById('lib-user-style');
+        if (!el) {
+          el = d.createElement('style');
+          el.id = 'lib-user-style';
+          d.head.appendChild(el);
+        }
+        el.textContent = epubCss();
+        if (settings.ff === 'serif' && d.fonts && d.fonts.load && !d.__libFontWatch) {
+          d.__libFontWatch = true;
+          d.fonts.load("1em 'Noto Serif Devanagari'", 'अ').then(() => {
+            const now = Date.now();
+            if (now - lastFontReflow > 4000) { lastFontReflow = now; relayoutEpub(); }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+    function applyEpubStyleAll() {
+      if (!rendition) return;
+      try { rendition.getContents().forEach(applyEpubStyle); } catch (e) {}
+    }
+
+    let relayoutTimer = null;
+    function fitEpubArea() {
+      try {
+        const cs = getComputedStyle(readerStage);
+        const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+        const pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+        let w, h;
+        if (cssRotated) { w = readerStage.offsetWidth; h = readerStage.offsetHeight; }
+        else { const r = readerStage.getBoundingClientRect(); w = r.width; h = r.height; }
+        w = Math.floor(w - pl - pr); h = Math.floor(h - pt - pb);
+        if (w > 50 && h > 50) { epubArea.style.width = w + 'px'; epubArea.style.height = h + 'px'; }
+      } catch (e) {}
+    }
+    function relayoutEpub() {
+      if (!rendition) return;
+      clearTimeout(relayoutTimer);
+      relayoutTimer = setTimeout(() => {
+        if (!rendition) return;
+        let cfi = null;
+        try { const l = rendition.currentLocation(); cfi = l && l.start ? l.start.cfi : null; } catch (e) {}
+        fitEpubArea();
+        try { rendition.resize(); } catch (e) {}
+        lastEpubSize = { w: epubArea.clientWidth, h: epubArea.clientHeight };
+        if (cfi) setTimeout(() => { if (rendition) rendition.display(cfi).then(scheduleBlankCheck).catch(() => {}); }, 200);
+      }, 250);
+    }
+    function relayoutEpubIfResized() {
+      if (!rendition) return;
+      const w = epubArea.clientWidth, h = epubArea.clientHeight;
+      if (lastEpubSize && Math.abs(w - lastEpubSize.w) < 3 && Math.abs(h - lastEpubSize.h) < 3) return;
+      relayoutEpub();
+    }
+
+    function applySettings(opts) {
+      const t = THEMES[settings.theme] || THEMES.normal;
+      const isPdf = currentFormat === 'pdf';
+      readerStage.style.background = isPdf ? t.stage : t.bg;
+      pdfCanvas.style.filter = t.pdf;
+      epubArea.style.background = t.bg;
+      tintOverlay.style.background = `rgba(255,150,40,${(settings.tint / 100 * 0.35).toFixed(3)})`;
+      dimOverlay.style.background = `rgba(0,0,0,${(settings.dim / 100).toFixed(3)})`;
+      if (rendition) {
+        applyEpubStyleAll();
+        if (opts && opts.relayout) relayoutEpub();
+      }
+      syncPanelUI();
+      syncThemeColor();
+    }
+
+    function syncPanelUI() {
+      const isPdf = currentFormat === 'pdf';
+      readerModal.dataset.fmt = isPdf ? 'pdf' : 'epub';
+      sizeLabel.textContent = isPdf ? 'Zoom' : 'Akshar ka aakaar';
+      sizeValue.textContent = isPdf ? Math.round(pdfZoom * 100) + '%' : settings.fs + '%';
+      themeSwatches.querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b.dataset.theme === settings.theme));
+      fontChips.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.ff === settings.ff));
+      tintRange.value = settings.tint; tintVal.textContent = settings.tint + '%';
+      dimRange.value = settings.dim; dimVal.textContent = settings.dim + '%';
+      lhRange.value = settings.lh === 0 ? 10 : settings.lh;
+      lhVal.textContent = settings.lh === 0 ? 'Default' : (settings.lh / 10).toFixed(1);
+    }
+
+    function openA11y() { a11yPanel.classList.add('open'); a11yBackdrop.classList.add('open'); syncPanelUI(); }
+    function closeA11y() { a11yPanel.classList.remove('open'); a11yBackdrop.classList.remove('open'); }
+    a11yBtn.addEventListener('click', openA11y);
+    a11yClose.addEventListener('click', closeA11y);
+    a11yBackdrop.addEventListener('click', closeA11y);
+
+    function adjustSize(dir) {
+      if (currentFormat === 'pdf') {
+        if (!pdfDoc) return;
+        pdfZoom = Math.max(0.5, Math.min(3, +(pdfZoom + dir * 0.25).toFixed(2)));
+        queueRenderPage(pageNum);
+        syncPanelUI();
+      } else {
+        settings.fs = Math.max(70, Math.min(250, settings.fs + dir * 10));
+        persistSettings();
+        applySettings({ relayout: true });
+      }
+    }
+    sizePlus.addEventListener('click', () => adjustSize(1));
+    sizeMinus.addEventListener('click', () => adjustSize(-1));
+
+    themeSwatches.addEventListener('click', e => {
+      const b = e.target.closest('.swatch');
+      if (!b) return;
+      settings.theme = b.dataset.theme;
+      persistSettings();
+      applySettings();
+    });
+    fontChips.addEventListener('click', e => {
+      const c = e.target.closest('.chip');
+      if (!c) return;
+      settings.ff = c.dataset.ff;
+      persistSettings();
+      applySettings({ relayout: true });
+    });
+    tintRange.addEventListener('input', () => { settings.tint = +tintRange.value; applySettings(); });
+    tintRange.addEventListener('change', persistSettings);
+    dimRange.addEventListener('input', () => { settings.dim = +dimRange.value; applySettings(); });
+    dimRange.addEventListener('change', persistSettings);
+    lhRange.addEventListener('input', () => {
+      const v = +lhRange.value;
+      settings.lh = v <= 10 ? 0 : v;
+      applySettings();
+    });
+    lhRange.addEventListener('change', () => { persistSettings(); relayoutEpub(); });
+    a11yReset.addEventListener('click', () => {
+      settings = Object.assign({}, DEFAULT_SETTINGS);
+      pdfZoom = 1;
+      persistSettings();
+      applySettings({ relayout: true });
+      if (currentFormat === 'pdf' && pdfDoc) queueRenderPage(pageNum);
+    });
+
+    /* ----- Rotate ----- */
+    function relayoutReader() {
+      if (currentFormat === 'pdf' && pdfDoc) queueRenderPage(pageNum);
+      else if (rendition) { fitEpubArea(); relayoutEpubIfResized(); }
+    }
+    function applyCssRotation() {
+      const w = window.innerWidth, h = window.innerHeight;
+      readerModal.classList.add('rot90');
+      readerModal.style.width = h + 'px';
+      readerModal.style.height = w + 'px';
+      readerModal.style.transform = `translateX(${w}px) rotate(90deg)`;
+    }
+    function clearCssRotation() {
+      readerModal.classList.remove('rot90');
+      readerModal.style.width = '';
+      readerModal.style.height = '';
+      readerModal.style.transform = '';
+    }
+    async function toggleRotate() {
+      if (!rotateOn) {
+        let ok = false;
+        try {
+          if (screen.orientation && screen.orientation.lock) {
+            if (!isFullscreen()) {
+              const el = document.documentElement;
+              const req = el.requestFullscreen || el.webkitRequestFullscreen;
+              if (req) await req.call(el);
+            }
+            await screen.orientation.lock('landscape');
+            ok = true;
+            orientLocked = true;
+          }
+        } catch (e) { ok = false; }
+        if (!ok) { cssRotated = true; applyCssRotation(); }
+        rotateOn = true;
+      } else {
+        resetRotation();
+      }
+      syncFullscreen();
+      setTimeout(relayoutReader, 350);
+    }
+    function resetRotation() {
+      if (orientLocked) { try { screen.orientation.unlock(); } catch (e) {} orientLocked = false; }
+      if (cssRotated) { clearCssRotation(); cssRotated = false; }
+      rotateOn = false;
+    }
+    if (rotateBtn) rotateBtn.addEventListener('click', toggleRotate);
+
+    /* ===== READER: loaders ===== */
+    let loadWatch = null, loadAbort = null, immersive = false;
+    let epubNavBusy = false, epubNavQueued = 0, blankTimer = null, blankTries = {}, lastEpubSize = null, lastFontReflow = 0;
+    const idleMs = () => window.__LOAD_IDLE_MS || 30000;
+    function clearWatch() { clearTimeout(loadWatch); loadWatch = null; }
+    function armWatch(token, msg, ms) {
+      clearWatch();
+      loadWatch = setTimeout(() => {
+        if (token === loadToken) failLoad(msg || 'Kitab kholne me bahut der lag rahi hai. File kharab ho sakti hai, ya internet bahut dheema hai.');
+      }, ms || idleMs());
+    }
+    function setLoading(on, msg) {
+      readerLoading.classList.toggle('show', !!on);
+      readerLoading.classList.remove('failed');
+      loadCancel.textContent = 'Radd karein';
+      if (!on) clearWatch();
+      if (msg) readerLoadingText.textContent = msg;
+    }
+    function failLoad(msg) {
+      clearWatch();
+      loadToken++;
+      if (loadAbort) { try { loadAbort.abort(); } catch (e) {} loadAbort = null; }
+      stopPageSpin();
+      readerModal.classList.remove('chrome-hidden');
+      readerLoadingText.textContent = msg;
+      readerLoading.classList.add('show', 'failed');
+      loadCancel.textContent = 'Wapas jayein';
+      pageInfo.textContent = 'Kitab nahi khuli';
+      prevBtn.disabled = true; nextBtn.disabled = true;
+      syncThemeColor();
+    }
+    function friendlyErr(err) {
+      const m = err && err.message ? err.message : String(err || '');
+      if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Kitab server se nahi aa paayi. Internet ya server check karein.';
+      return 'Ye kitab nahi khul paa rahi: ' + m;
+    }
+    loadCancel.addEventListener('click', e => { e.stopPropagation(); closeReader.click(); });
+
+    /* ===== Padhte samay screen band na ho ===== */
+    const NS_WEBM = 'GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAIZEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggHx7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECfQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYhshgEgttclSpyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhDuaygDgibCBELqBEJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYhshgEgttclSmfIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnXN54EAo6OBAACAEAIAnQEqEAAQAABHCIWFiJmEiAICAAwNYAD+/6tQgKOjgQPogBACAJ0BKhAAEAAARwiFhYiZhIgCAgAMDWAA/v+rUIAcU7tro7uPs4EAt4r3gQHxggGf8IEDu5CzggPot4r3gQHxggGf8IEo';
+    const NS_MP4 = 'AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMxbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlt0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHTbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABfm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAT5zdGJsAAAAvnN0c2QAAAAAAAAAAQAAAK5hdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAANGF2Y0MBZAAK/+EAF2dkAAqs2V7ARAAAAwAEAAADAAg8SJZYAQAGaOvjyyLA/fj4AAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAAtEAAALRAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAACxQAAAAwAAAAUc3RjbwAAAAAAAAABAAADYQAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAALZbWRhdAAAAq0GBf//qdxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0xIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDM6MHgxMTMgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTEgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MyBiX3B5cmFtaWQ9MiBiX2FkYXB0PTEgYl9iaWFzPTAgZGlyZWN0PTEgd2VpZ2h0Yj0xIG9wZW5fZ29wPTAgd2VpZ2h0cD0yIGtleWludD0yNTAga2V5aW50X21pbj0xIHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9NDAgcmM9Y3JmIG1idHJlZT0xIGNyZj0yMy4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4wMACAAAAAEGWIhAAW//730z/MsuyaJYEAAAAIQZohbEFf/vA=';
+    let wakeLock = null, noSleepVideo = null;
+    async function holdScreenAwake() {
+      try {
+        if ('wakeLock' in navigator && navigator.wakeLock.request) {
+          const wl = await navigator.wakeLock.request('screen');
+          wakeLock = wl;
+          if (wl.addEventListener) wl.addEventListener('release', () => { if (wakeLock === wl) wakeLock = null; });
+          return;
+        }
+      } catch (e) { wakeLock = null; }
+      startNoSleepVideo();
+    }
+    function releaseScreenAwake() {
+      if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+      stopNoSleepVideo();
+    }
+    function startNoSleepVideo() {
+      try {
+        if (!noSleepVideo) {
+          const v = document.createElement('video');
+          v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.muted = true; v.loop = true;
+          v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1;
+          v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1;';
+          const a = document.createElement('source'); a.src = 'data:video/webm;base64,' + NS_WEBM; a.type = 'video/webm';
+          const b = document.createElement('source'); b.src = 'data:video/mp4;base64,' + NS_MP4; b.type = 'video/mp4';
+          v.appendChild(a); v.appendChild(b);
+          document.body.appendChild(v);
+          noSleepVideo = v;
+        }
+        const pr = noSleepVideo.play();
+        if (pr && pr.catch) pr.catch(() => {});
+      } catch (e) {}
+    }
+    function stopNoSleepVideo() {
+      if (noSleepVideo) { try { noSleepVideo.pause(); } catch (e) {} }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && readerModal.classList.contains('active') && !wakeLock) holdScreenAwake();
+    });
+
+    /* ===== Tap se page: baayen/daayen kinare ke AADHE-GOLE hisse me tap = pichhla/agla ===== */
+    const TAP_R = 0.42;
+    function tapZone(x, y, W, H) {
+      const R = TAP_R * W, dy = y - H / 2;
+      if (x * x + dy * dy <= R * R) return 'prev';
+      const xr = W - x;
+      if (xr * xr + dy * dy <= R * R) return 'next';
+      return 'mid';
+    }
+    const CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+    const CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+    function flashTap(side) {
+      const W = readerStage.offsetWidth, H = readerStage.offsetHeight;
+      const r = Math.round(Math.min(TAP_R * W, H / 2));
+      tapFx.className = 'tap-fx ' + (side === 'prev' ? 'l' : 'r');
+      tapFx.innerHTML = '<span class="tap-ico">' + (side === 'prev' ? CHEV_L : CHEV_R) + '</span>';
+      tapFx.style.width = r + 'px';
+      tapFx.style.height = (2 * r) + 'px';
+      tapFx.style.top = Math.round(readerStage.offsetTop + H / 2 - r) + 'px';
+      tapFx.style.left = Math.round(readerStage.offsetLeft + (side === 'prev' ? 0 : W - r)) + 'px';
+      void tapFx.offsetWidth;
+      tapFx.classList.add('go');
+    }
+    function handleTapAt(x, y, W, H) {
+      const z = tapZone(x, y, W, H);
+      if (z === 'prev') { flashTap('prev'); prevBtn.click(); }
+      else if (z === 'next') { flashTap('next'); nextBtn.click(); }
+      else toggleChrome();
+    }
+    function setBarFill(pct) {
+      barFill.style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
+    }
+    barMid.addEventListener('click', e => { e.stopPropagation(); toggleChrome(); });
+
+    /* ===== Neeche ki patti: PDF = pannon ki chhoti tasveerein, EPUB = adhyay ===== */
+    let thumbObserver = null, thumbQueue = [], thumbBusy = false, thumbDoc = null, curThumb = null, tocItems = [];
+    function resetStrip() {
+      if (thumbObserver) { thumbObserver.disconnect(); thumbObserver = null; }
+      thumbQueue = []; thumbBusy = false; thumbDoc = null; curThumb = null; tocItems = [];
+      thumbStrip.innerHTML = '';
+      thumbStrip.className = 'thumb-strip empty';
+    }
+    function centerInStrip(el, instant) {
+      if (!el || !thumbStrip.clientWidth) return;
+      const left = el.offsetLeft - (thumbStrip.clientWidth - el.offsetWidth) / 2;
+      try { thumbStrip.scrollTo({ left: Math.max(0, left), behavior: instant ? 'auto' : 'smooth' }); }
+      catch (e) { thumbStrip.scrollLeft = Math.max(0, left); }
+    }
+    function recenterStrip() { if (curThumb) centerInStrip(curThumb, true); }
+
+    // ---- PDF ----
+    function buildPdfThumbs(doc, total) {
+      resetStrip();
+      thumbDoc = doc;
+      thumbStrip.className = 'thumb-strip';
+      const frag = document.createDocumentFragment();
+      for (let i = 1; i <= total; i++) {
+        const b = document.createElement('button');
+        b.className = 'thumb'; b.dataset.p = i; b.setAttribute('aria-label', 'Page ' + i);
+        const ph = document.createElement('div'); ph.className = 'ph';
+        const cap = document.createElement('span'); cap.textContent = i;
+        b.appendChild(ph); b.appendChild(cap); frag.appendChild(b);
+      }
+      thumbStrip.appendChild(frag);
+      const all = thumbStrip.querySelectorAll('.thumb');
+      if ('IntersectionObserver' in window) {
+        thumbObserver = new IntersectionObserver(entries => {
+          entries.forEach(en => { if (en.isIntersecting) { thumbObserver.unobserve(en.target); thumbQueue.push(en.target); } });
+          pumpThumbs();
+        }, { root: thumbStrip, rootMargin: '0px 240px 0px 240px' });
+        all.forEach(el => thumbObserver.observe(el));
+      } else {
+        for (let i = 0; i < Math.min(30, all.length); i++) thumbQueue.push(all[i]);
+        pumpThumbs();
+      }
+    }
+    function pumpThumbs() {
+      if (thumbBusy || !thumbDoc) return;
+      if (pageRendering) { setTimeout(pumpThumbs, 250); return; }
+      const el = thumbQueue.shift();
+      if (!el) return;
+      if (!el.isConnected) { pumpThumbs(); return; }
+      thumbBusy = true;
+      const doc = thumbDoc, n = +el.dataset.p;
+      doc.getPage(n).then(pg => {
+        if (doc !== thumbDoc) return;
+        const v = pg.getViewport({ scale: 1 });
+        const sc = (76 * Math.min(window.devicePixelRatio || 1, 2)) / (v.height || 1);
+        const vp = pg.getViewport({ scale: sc });
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.floor(vp.width)); c.height = Math.max(1, Math.floor(vp.height));
+        return pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(() => {
+          if (pg.cleanup) { try { pg.cleanup(); } catch (e) {} }
+          if (doc !== thumbDoc) return;
+          const ph = el.querySelector('.ph');
+          if (ph) el.replaceChild(c, ph);
+        });
+      }).catch(() => {}).then(() => { thumbBusy = false; setTimeout(pumpThumbs, 30); });
+    }
+    function markThumb(n) {
+      if (curThumb) curThumb.classList.remove('cur');
+      const el = thumbStrip.querySelector('.thumb[data-p="' + n + '"]');
+      curThumb = el;
+      if (el) { el.classList.add('cur'); centerInStrip(el, false); }
+    }
+
+    // ---- EPUB ----
+    function buildEpubChapters(book, token) {
+      resetStrip();
+      if (!book || !book.loaded || !book.loaded.navigation || !book.loaded.navigation.then) return;
+      book.loaded.navigation.then(nav => {
+        if (token !== loadToken || book !== bookInstance) return;
+        const out = [];
+        (function walk(list) {
+          (list || []).forEach(it => {
+            if (it && it.href) out.push({ href: it.href, label: (it.label || '').replace(/\s+/g, ' ').trim() || ('Adhyay ' + (out.length + 1)) });
+            if (it && it.subitems) walk(it.subitems);
+          });
+        })(nav && nav.toc);
+        if (!out.length) return;
+        tocItems = out;
+        thumbStrip.className = 'thumb-strip chapters';
+        const frag = document.createDocumentFragment();
+        out.forEach((c, i) => {
+          const b = document.createElement('button');
+          b.className = 'chap'; b.dataset.i = i; b.textContent = c.label; b.title = c.label;
+          frag.appendChild(b);
+        });
+        thumbStrip.appendChild(frag);
+        try { markChapter(rendition && rendition.currentLocation()); } catch (e) {}
+      }).catch(() => {});
+    }
+    function chapterIndexFor(loc) {
+      try {
+        const cur = bookInstance.spine.get(loc.start.href);
+        if (!cur) return -1;
+        let idx = -1;
+        tocItems.forEach((c, i) => {
+          const sp = bookInstance.spine.get(c.href.split('#')[0]);
+          if (sp && sp.index <= cur.index) idx = i;
+        });
+        return idx;
+      } catch (e) { return -1; }
+    }
+    function markChapter(loc) {
+      if (!tocItems.length || !loc || !loc.start) return;
+      const i = chapterIndexFor(loc);
+      if (curThumb) curThumb.classList.remove('cur');
+      const el = i >= 0 ? thumbStrip.querySelector('.chap[data-i="' + i + '"]') : null;
+      curThumb = el;
+      if (el) { el.classList.add('cur'); centerInStrip(el, false); }
+    }
+
+    thumbStrip.addEventListener('click', e => {
+      if (readerLoading.classList.contains('show')) return;
+      const t = e.target.closest('.thumb'), c = e.target.closest('.chap');
+      if (t && currentFormat === 'pdf' && pdfDoc) {
+        const n = +t.dataset.p;
+        if (n >= 1 && n <= totalPages) { pageNum = n; queueRenderPage(n); }
+      } else if (c && currentFormat === 'epub' && rendition) {
+        const it = tocItems[+c.dataset.i];
+        if (it) rendition.display(it.href).then(scheduleBlankCheck).catch(() => {});
+      }
+    });
+    let spinTimer = null;
+    function startPageSpin() {
+      clearTimeout(spinTimer);
+      spinTimer = setTimeout(() => pageSpinner.classList.add('show'), 180);
+    }
+    function stopPageSpin() {
+      clearTimeout(spinTimer);
+      pageSpinner.classList.remove('show');
+    }
+
+    /* ===== READER: open / close ===== */
+    function openBook(book, startPage = null) {
+      const format = String(book.format || '').toLowerCase();
+      if (format === 'pdf' && !window.pdfjsLib) {
+        alert('PDF reader load nahi ho paya. Pehli baar internet chahiye, uske baad offline chalega.');
+        return;
+      }
+      if (format === 'epub' && (!window.ePub || !window.JSZip)) {
+        alert('EPUB reader load nahi ho paya. Pehli baar internet chahiye, uske baad offline chalega.');
+        return;
+      }
+
+      const token = ++loadToken;
+      currentBook = book;
+      currentFormat = format;
+      readerTitle.textContent = book.title;
+      readerModal.classList.remove('chrome-hidden');
+      readerModal.classList.add('active');
+      pageRendering = false;
+      pageNumPending = null;
+      pageInfo.textContent = 'Khul rahi hai...';
+      prevBtn.disabled = true;
+      nextBtn.disabled = true;
+      setLoading(true, 'Kitab khul rahi hai...');
+      armWatch(token);
+      stopPageSpin();
+      immersive = (format === 'epub');
+      syncFullscreen();
+      holdScreenAwake();
+      setBarFill(0);
+
+      try {
+        history.pushState({ reader: true }, '');
+        readerHistoryPushed = true;
+      } catch (e) { readerHistoryPushed = false; }
+
+      const saved = getProgress(book.id);
+      pageNum = startPage || (saved ? saved.page : 1);
+      const isPdf = format === 'pdf';
+      pdfZoom = 1;
+      applySettings();
+
+      pdfCanvas.style.display = isPdf ? 'block' : 'none';
+      epubArea.style.display = isPdf ? 'none' : 'block';
+      const cfi = saved && saved.cfi ? saved.cfi : null;
+
+      const localBlob = (useIDB && downloadedIds.has(book.id))
+        ? idbGet(absUrl(book.file)).then(rec => (rec && rec.blob) || null).catch(() => null)
+        : Promise.resolve(null);
+      localBlob.then(blob => {
+        if (token !== loadToken) return;
+        if (isPdf) loadPdf(book.file, pageNum, token, blob);
+        else loadEpub(book.file, token, cfi, blob);
+      });
+    }
+
+    function closeReaderUI() {
+      clearWatch();
+      if (loadAbort) { try { loadAbort.abort(); } catch (e) {} loadAbort = null; }
+      clearTimeout(blankTimer); blankTries = {};
+      resetStrip();
+      releaseScreenAwake();
+      immersive = false; epubNavBusy = false; epubNavQueued = 0; lastEpubSize = null;
+      readerModal.classList.remove('active', 'chrome-hidden');
+      closeA11y();
+      resetRotation();
+      revokeBlobUrl();
+      syncThemeColor();
+      syncFullscreen();
+      loadToken++;
+      pageRendering = false;
+      pageNumPending = null;
+      setLoading(false);
+      stopPageSpin();
+
+      if (rendition) { try { rendition.destroy(); } catch (e) {} rendition = null; }
+      if (bookInstance) { try { bookInstance.destroy(); } catch (e) {} bookInstance = null; }
+      if (pdfDoc) { try { pdfDoc.destroy(); } catch (e) {} pdfDoc = null; }
+      epubArea.innerHTML = '';
+      epubLocationsReady = false;
+      currentBook = null;
+      currentFormat = null;
+
+      renderRecentBooks();
+      if (tabYou.classList.contains('active')) renderYouTab();
+      if (detailBook) refreshDetailState();
+    }
+
+    closeReader.addEventListener('click', () => {
+      closeA11y();
+      if (readerHistoryPushed) { readerHistoryPushed = false; history.back(); }
+      else closeReaderUI();
+    });
+
+    window.addEventListener('popstate', () => {
+      if (readerModal.classList.contains('active')) {
+        if (a11yPanel.classList.contains('open')) {
+          closeA11y();
+          try { history.pushState({ reader: true }, ''); } catch (e) {}
+          return;
+        }
+        readerHistoryPushed = false;
+        closeReaderUI();
+        return;
+      }
+      if (detailModal.classList.contains('active')) {
+        detailHistoryPushed = false;
+        closeDetailUI();
+      }
+    });
+
+    /* ===== Single tap: upar-neeche ke bar chhupao / dikhao ===== */
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    function setThemeColor(c) { if (themeMeta) themeMeta.setAttribute('content', c); }
+    function syncThemeColor() {
+      if (!readerModal.classList.contains('active')) { setThemeColor(appChromeColor()); return; }
+      if (readerModal.classList.contains('chrome-hidden')) {
+        const t = THEMES[settings.theme] || THEMES.normal;
+        setThemeColor(currentFormat === 'pdf' ? t.stage : t.bg);
+      } else {
+        setThemeColor('#101413');
+      }
+    }
+    function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function syncFullscreen() {
+      const want = readerModal.classList.contains('active') &&
+        (readerModal.classList.contains('chrome-hidden') || immersive || (rotateOn && orientLocked));
+      try {
+        if (want && !isFullscreen()) {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (req) { const pr = req.call(el); if (pr && pr.catch) pr.catch(() => {}); }
+        } else if (!want && isFullscreen()) {
+          const ex = document.exitFullscreen || document.webkitExitFullscreen;
+          if (ex) { const pr = ex.call(document); if (pr && pr.catch) pr.catch(() => {}); }
+        }
+      } catch (e) {}
+    }
+    function revokeBlobUrl() {
+      if (currentBlobUrl) { try { URL.revokeObjectURL(currentBlobUrl); } catch (e) {} currentBlobUrl = null; }
+    }
+    function toggleChrome() {
+      readerModal.classList.toggle('chrome-hidden');
+      syncThemeColor();
+      syncFullscreen();
+      if (currentFormat === 'epub' && rendition) scheduleBlankCheck();
+      if (!readerModal.classList.contains('chrome-hidden')) setTimeout(recenterStrip, 0);
+    }
+    function onFullscreenChange() {
+      if (!isFullscreen()) {
+        immersive = false;
+        if (readerModal.classList.contains('chrome-hidden')) {
+          readerModal.classList.remove('chrome-hidden');
+          syncThemeColor();
+        }
+        if (rotateOn && orientLocked) { orientLocked = false; rotateOn = false; }
+      }
+      if (cssRotated) applyCssRotation();
+      setTimeout(relayoutReader, 300);
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    readerStage.addEventListener('click', e => {
+      if (currentFormat !== 'pdf' || readerLoading.classList.contains('show')) return;
+      const r = readerStage.getBoundingClientRect();
+      if (cssRotated) handleTapAt(e.clientY - r.top, r.right - e.clientX, r.height, r.width);
+      else handleTapAt(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
+    });
+
+    /* ===== PDF ===== */
+    function renderPdfPage(num) {
+      if (!pdfDoc || !currentBook) return;
+      pageRendering = true;
+      const doc = pdfDoc;
+      const book = currentBook;
+      startPageSpin();
+
+      pageInfo.textContent = `Page ${num} / ${totalPages}`;
+      setBarFill(totalPages ? (num / totalPages) * 100 : 0);
+      markThumb(num);
+      prevBtn.disabled = num <= 1;
+      nextBtn.disabled = num >= totalPages;
+      saveProgress(book.id, num, totalPages, Math.round((num / totalPages) * 100), { format: 'pdf' });
+
+      doc.getPage(num).then(page => {
+        if (doc !== pdfDoc) return null;
+        const base = page.getViewport({ scale: 1 });
+        const avail = Math.max(200, readerStage.clientWidth - 16);
+        const cssScale = (avail / base.width) * pdfZoom;
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const viewport = page.getViewport({ scale: cssScale * dpr });
+
+        pdfCanvas.width = Math.floor(viewport.width);
+        pdfCanvas.height = Math.floor(viewport.height);
+        pdfCanvas.style.width = Math.floor(viewport.width / dpr) + 'px';
+        pdfCanvas.style.height = Math.floor(viewport.height / dpr) + 'px';
+
+        readerStage.scrollTo(0, 0);
+        return page.render({ canvasContext: pdfCanvas.getContext('2d'), viewport: viewport }).promise;
+      }).then(() => {
+        pageRendering = false;
+        setLoading(false);
+        pumpThumbs();
+        if (pageNumPending !== null) {
+          const n = pageNumPending;
+          pageNumPending = null;
+          renderPdfPage(n);
+        } else {
+          stopPageSpin();
+        }
+      }).catch(err => {
+        const firstRender = readerLoading.classList.contains('show');
+        pageRendering = false;
+        stopPageSpin();
+        console.error('PDF render error:', err);
+        if (firstRender) failLoad('Is kitab ka pehla page nahi ban paaya. File kharab ho sakti hai.');
+        else setLoading(false);
+      });
+    }
+
+    function queueRenderPage(num) {
+      if (pageRendering) pageNumPending = num;
+      else renderPdfPage(num);
+    }
+
+    function loadPdf(url, targetPage, token, blob) {
+      let src = assetUrl(url);
+      if (blob) {
+        revokeBlobUrl();
+        currentBlobUrl = URL.createObjectURL(blob);
+        src = currentBlobUrl;
+      }
+      armWatch(token);
+      const task = pdfjsLib.getDocument({ url: src, disableRange: true, disableStream: true });
+      task.onProgress = p => {
+        if (token !== loadToken) return;
+        armWatch(token);
+        if (p && p.total) readerLoadingText.textContent = 'Kitab load ho rahi hai… ' + Math.min(100, Math.round(p.loaded / p.total * 100)) + '%';
+      };
+      task.onPassword = () => { if (token === loadToken) failLoad('Ye PDF password se surakshit hai, isliye yahan nahi khul sakti.'); };
+      task.promise.then(pdf => {
+        if (token !== loadToken) { pdf.destroy(); return; }
+        pdfDoc = pdf;
+        totalPages = pdf.numPages;
+        pageNum = (targetPage > totalPages || targetPage < 1) ? 1 : targetPage;
+        readerLoadingText.textContent = 'Page taiyaar ho raha hai...';
+        armWatch(token, 'Pehla page nahi ban paaya. File bahut bhaari ya kharab ho sakti hai.');
+        buildPdfThumbs(pdf, totalPages);
+        renderPdfPage(pageNum);
+      }).catch(err => {
+        if (token !== loadToken) return;
+        failLoad(friendlyErr(err));
+      });
+    }
+
+    pageInfo.addEventListener('click', () => {
+      if (currentFormat !== 'pdf' || !pdfDoc) return;
+      const v = parseInt(prompt(`Kis page par jaana hai? (1 - ${totalPages})`, pageNum), 10);
+      if (v >= 1 && v <= totalPages) { pageNum = v; queueRenderPage(pageNum); }
+    });
+
+    /* ===== EPUB ===== */
+    function roughEpubPercent(loc) {
+      try {
+        const spineItem = bookInstance.spine.get(loc.start.href);
+        const total = bookInstance.spine.length;
+        if (!spineItem || !total) return null;
+        const frac = loc.start.percentage != null ? loc.start.percentage : 0.5;
+        return Math.round(((spineItem.index + frac) / total) * 100);
+      } catch (e) { return null; }
+    }
+
+    function updateEpubProgress(loc, token) {
+      if (!loc || !loc.start || token !== loadToken || !currentBook || !bookInstance) return;
+      const prev = getProgress(currentBook.id);
+      let percent;
+      if (epubLocationsReady) {
+        percent = Math.round(bookInstance.locations.percentageFromCfi(loc.start.cfi) * 100);
+      } else {
+        const rough = roughEpubPercent(loc);
+        percent = rough != null ? rough : (prev ? prev.percent : 0);
+      }
+      percent = Math.max(0, Math.min(100, percent || 0));
+      pageInfo.textContent = `Progress: ${percent}%`;
+      setBarFill(percent);
+      markChapter(loc);
+      prevBtn.disabled = epubAtVeryStart(loc);
+      nextBtn.disabled = !!loc.atEnd;
+      saveProgress(currentBook.id, 1, 1, percent, { format: 'epub', cfi: loc.start.cfi });
+      scheduleBlankCheck();
+    }
+
+    async function fetchWithProgress(url, token, signal) {
+      const resp = await fetch(url, { signal });
+      if (!resp.ok) throw new Error('Server ne file nahi di (' + resp.status + ')');
+      const total = +resp.headers.get('Content-Length') || 0;
+      if (!resp.body || !resp.body.getReader) return resp.arrayBuffer();
+      const reader = resp.body.getReader();
+      const chunks = []; let got = 0;
+      for (;;) {
+        const r = await reader.read();
+        if (r.done) break;
+        if (token !== loadToken) { try { reader.cancel(); } catch (e) {} throw new Error('cancelled'); }
+        chunks.push(r.value); got += r.value.length;
+        armWatch(token);
+        readerLoadingText.textContent = 'Kitab load ho rahi hai… ' + (total ? Math.min(100, Math.round(got / total * 100)) + '%' : fmtBytes(got));
+      }
+      const out = new Uint8Array(got); let o = 0;
+      for (const c of chunks) { out.set(c, o); o += c.length; }
+      return out.buffer;
+    }
+    async function checkEpubBuffer(ab) {
+      if (!ab || ab.byteLength < 100) throw new Error('File bahut chhoti hai, shayad download adhura reh gaya');
+      const h = new Uint8Array(ab, 0, 4);
+      if (!(h[0] === 0x50 && h[1] === 0x4B)) throw new Error('ye sahi EPUB file nahi hai (zip nahi hai)');
+      if (window.JSZip && JSZip.loadAsync) {
+        let z;
+        try { z = await JSZip.loadAsync(ab); } catch (e) { throw new Error('EPUB file kharab hai (zip padhi nahi ja saki)'); }
+        if (!z.file('META-INF/container.xml')) throw new Error('EPUB ke andar zaroori hissa (container.xml) nahi mila');
+      }
+    }
+
+    async function loadEpub(url, token, savedCfi, blob) {
+      epubArea.innerHTML = '';
+      epubLocationsReady = false;
+      try {
+        let ab;
+        if (blob) ab = await blob.arrayBuffer();
+        else {
+          loadAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+          ab = await fetchWithProgress(assetUrl(url), token, loadAbort ? loadAbort.signal : undefined);
+        }
+        if (token !== loadToken) return;
+        readerLoadingText.textContent = 'Kitab jaanchi ja rahi hai...';
+        armWatch(token);
+        await checkEpubBuffer(ab);
+        if (token !== loadToken) return;
+        readerLoadingText.textContent = 'Kitab khul rahi hai...';
+        armWatch(token);
+        startEpub(ePub(ab), token, savedCfi);
+      } catch (err) {
+        if (token !== loadToken) return;
+        failLoad(friendlyErr(err));
+      }
+    }
+
+    function epubTapPos(e) {
+      const W = epubArea.clientWidth || 1, H = epubArea.clientHeight || 1;
+      let x = e && typeof e.clientX === 'number' ? e.clientX : W / 2;
+      const y = e && typeof e.clientY === 'number' ? Math.min(H, Math.max(0, e.clientY)) : H / 2;
+      const cont = epubArea.querySelector('.epub-container');
+      let ok = false;
+      if (cont) {
+        const f = (x - cont.scrollLeft) / W;
+        if (f >= -0.05 && f <= 1.05) { x = Math.min(W, Math.max(0, x - cont.scrollLeft)); ok = true; }
+      }
+      if (!ok) {
+        const L = rendition && rendition.manager && rendition.manager.layout;
+        const delta = (L && L.delta) || W;
+        x = Math.min(W, Math.max(0, x % delta));
+      }
+      return { x, y, W, H };
+    }
+
+    function startEpub(book, token, savedCfi) {
+      bookInstance = book;
+      const thisBook = bookInstance;
+
+      fitEpubArea();
+      rendition = thisBook.renderTo('epubArea', { width: '100%', height: '100%', spread: 'none' });
+      rendition.hooks.content.register(applyEpubStyle);
+      try {
+        thisBook.spine.hooks.serialize.register((output, section) => {
+          try { section.output = fixStyleEntities(section.output || output); } catch (e) {}
+        });
+      } catch (e) {}
+      applySettings();
+
+      rendition.display(savedCfi || undefined)
+        .catch(() => (rendition ? rendition.display() : null))
+        .then(() => {
+          if (token !== loadToken) return;
+          setLoading(false);
+          lastEpubSize = { w: epubArea.clientWidth, h: epubArea.clientHeight };
+          scheduleBlankCheck();
+        })
+        .catch(() => { if (token === loadToken) failLoad('Kitab ka pehla page nahi khul paaya. File kharab ho sakti hai.'); });
+
+      rendition.on('relocated', loc => updateEpubProgress(loc, token));
+      try { buildEpubChapters(thisBook, token); } catch (e) {}
+
+      thisBook.ready
+        .then(() => thisBook.locations.generate(3000))
+        .then(() => {
+          if (token !== loadToken || thisBook !== bookInstance) return;
+          epubLocationsReady = true;
+          if (rendition) updateEpubProgress(rendition.currentLocation(), token);
+        })
+        .catch(() => {});
+
+      thisBook.opened.catch(err => {
+        if (token !== loadToken) return;
+        failLoad(friendlyErr(err));
+      });
+
+      let sx = null, sy = null;
+      rendition.on('touchstart', e => {
+        sx = e.changedTouches[0].screenX;
+        sy = e.changedTouches[0].screenY;
+      });
+      rendition.on('touchend', e => {
+        if (sx === null) return;
+        handleSwipeScreen(e.changedTouches[0].screenX - sx, e.changedTouches[0].screenY - sy);
+        sx = sy = null;
+      });
+      rendition.on('keyup', handleKey);
+      rendition.on('click', e => {
+        if (e && e.target && e.target.closest && e.target.closest('a')) return;
+        { const t = epubTapPos(e); handleTapAt(t.x, t.y, t.W, t.H); }
+      });
+    }
+
+    /* ===== EPUB: navigation ===== */
+    function epubFirstHref() {
+      try { const it = bookInstance.spine.get(0); return it ? it.href : null; } catch (e) { return null; }
+    }
+    function epubAtVeryStart(loc) {
+      if (!loc || !loc.atStart) return false;
+      const first = epubFirstHref();
+      return !first || !loc.start || loc.start.href === first;
+    }
+    function epubScrollWithinSection() {
+      try {
+        const cont = epubArea.querySelector('.epub-container');
+        if (!cont || !rendition || typeof rendition.reportLocation !== 'function') return false;
+        const L = rendition.manager && rendition.manager.layout;
+        const delta = (L && L.delta) || cont.clientWidth;
+        if (!(delta > 50)) return false;
+        const remaining = cont.scrollWidth - (cont.scrollLeft + cont.clientWidth);
+        const epubWouldStay = cont.scrollLeft + cont.offsetWidth + delta <= cont.scrollWidth;
+        if (epubWouldStay || remaining <= delta * 0.6) return false;
+        const idx = Math.round(cont.scrollLeft / delta);
+        cont.scrollLeft = Math.min((idx + 1) * delta, cont.scrollWidth - cont.clientWidth);
+        rendition.reportLocation();
+        return true;
+      } catch (e) { return false; }
+    }
+    async function epubStep(dir) {
+      if (!rendition) return;
+      if (epubNavBusy) { epubNavQueued = dir; return; }
+      epubNavBusy = true;
+      try {
+        const loc = rendition.currentLocation();
+        const first = epubFirstHref();
+        if (dir < 0 && loc && loc.atStart && first && loc.start && loc.start.href !== first) {
+          await Promise.race([rendition.display(first), new Promise(r => setTimeout(r, 2500))]);
+        } else {
+          if (dir > 0) {
+            const dsp = loc && loc.end && loc.end.displayed;
+            if (!dsp || dsp.page >= dsp.total) epubRecountAll();
+          }
+          if (dir > 0 && epubScrollWithinSection()) await new Promise(r => setTimeout(r, 120));
+          else await Promise.race([dir > 0 ? rendition.next() : rendition.prev(), new Promise(r => setTimeout(r, 2500))]);
+        }
+      } catch (e) {}
+      epubNavBusy = false;
+      scheduleBlankCheck();
+      if (epubNavQueued) { const d = epubNavQueued; epubNavQueued = 0; epubStep(d); }
+    }
+
+    function scheduleBlankCheck() {
+      clearTimeout(blankTimer);
+      const tok = loadToken;
+      blankTimer = setTimeout(() => checkEpubBlank(tok), 450);
+    }
+    function epubLooksBlank() {
+      const ifr = epubArea.querySelector('iframe');
+      const r = ifr && ifr.getBoundingClientRect();
+      const cs = rendition.getContents();
+      if (!ifr || !r || r.width < 5 || r.height < 5 || !cs.length) return true;
+      const d = cs[0].document, b = d && d.body;
+      if (!b) return true;
+      const hasText = (b.innerText || b.textContent || '').trim().length > 0;
+      const hasMedia = !!b.querySelector('img,svg,image,video,canvas,object');
+      if (!hasText && !hasMedia) return true;
+      try {
+        const area = epubArea.getBoundingClientRect();
+        let hit = 0, probes = 0;
+        for (const fx of [0.2, 0.5, 0.8]) for (const fy of [0.2, 0.5, 0.8]) {
+          const x = area.left + area.width * fx - r.left, y = area.top + area.height * fy - r.top;
+          const el = d.elementFromPoint(x, y);
+          probes++;
+          if (el && el !== b && el !== d.documentElement) hit++;
+        }
+        if (probes && hit === 0 && hasText) return true;
+      } catch (e) {}
+      return false;
+    }
+    function checkEpubBlank(tok) {
+      if (tok !== loadToken || !rendition || currentFormat !== 'epub') return;
+      if (readerLoading.classList.contains('show') || epubNavBusy) return;
+      let blank = false, cfi = null;
+      try {
+        blank = epubLooksBlank();
+        const l = rendition.currentLocation();
+        cfi = l && l.start ? l.start.cfi : null;
+      } catch (e) { return; }
+      const key = cfi || 'none';
+      if (!blank) { delete blankTries[key]; return; }
+      blankTries[key] = (blankTries[key] || 0) + 1;
+      if (blankTries[key] > 2) return;
+      if (blankTries[key] === 2) { try { rendition.resize(); } catch (e) {} }
+      rendition.display(cfi || undefined).then(scheduleBlankCheck).catch(() => {});
+    }
+
+    /* ===== Navigation: buttons, swipe, keyboard ===== */
+    prevBtn.addEventListener('click', () => {
+      if (currentFormat === 'pdf') {
+        if (!pdfDoc || pageNum <= 1) return;
+        pageNum--; queueRenderPage(pageNum);
+      } else if (currentFormat === 'epub' && rendition) {
+        epubStep(-1);
+      }
+    });
+    nextBtn.addEventListener('click', () => {
+      if (currentFormat === 'pdf') {
+        if (!pdfDoc || pageNum >= totalPages) return;
+        pageNum++; queueRenderPage(pageNum);
+      } else if (currentFormat === 'epub' && rendition) {
+        epubStep(1);
+      }
+    });
+
+    function handleSwipe(dx, dy) {
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        (dx < 0 ? nextBtn : prevBtn).click();
+      }
+    }
+    function handleSwipeScreen(sdx, sdy) {
+      if (cssRotated) handleSwipe(sdy, -sdx);
+      else handleSwipe(sdx, sdy);
+    }
+
+    let tsx = null, tsy = null;
+    readerStage.addEventListener('touchstart', e => {
+      if (currentFormat !== 'pdf' || e.touches.length !== 1) { tsx = null; return; }
+      tsx = e.touches[0].clientX;
+      tsy = e.touches[0].clientY;
+    }, { passive: true });
+    readerStage.addEventListener('touchend', e => {
+      if (tsx === null || currentFormat !== 'pdf' || pdfZoom > 1.05) { tsx = null; return; }
+      const t = e.changedTouches[0];
+      handleSwipeScreen(t.clientX - tsx, t.clientY - tsy);
+      tsx = null;
+    }, { passive: true });
+
+    function handleKey(e) {
+      if (!readerModal.classList.contains('active')) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') nextBtn.click();
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prevBtn.click();
+      else if (e.key === 'Escape') {
+        if (a11yPanel.classList.contains('open')) closeA11y();
+        else closeReader.click();
+      }
+    }
+    document.addEventListener('keydown', handleKey);
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (cssRotated) applyCssRotation();
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (readerModal.classList.contains('active')) relayoutReader();
+      }, 250);
+    });
+
+    /* ===== SERVICE WORKER (offline PWA) ===== */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err => {
+          console.warn('Service worker register nahi hua:', err);
+        });
+        navigator.serviceWorker.ready.then(reg => {
+          if (!navigator.onLine || !reg.active) return;
+          const urls = getAllBooks().filter(b => b.cover).map(b => absUrl(b.cover));
+          if (urls.length) reg.active.postMessage({ type: 'CACHE_COVERS', urls: urls });
+        }).catch(() => {});
+      });
+    }
+
+    /* ===== INITIALIZATION ===== */
+    document.addEventListener('DOMContentLoaded', () => {
+      buildChips();
+      renderSortMenu();
+      renderDrawerSections();
+      syncThemeColor();
+      renderHomeTabs();
+      syncPanelUI();
+      loadOtherApps(true);
+      migrateLegacyStores().catch(() => {}).then(() => reconcileDownloads());
+    });
+  </script>
+</body>
+</html>
