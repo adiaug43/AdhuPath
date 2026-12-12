@@ -59,7 +59,7 @@ const ADHUPATH_DATA = [
     "language": "hi",
     "format": "epub",
     "cover": "../database/docs/books/covers/digant-bhag-1.nightly.jpg",
-    "file": "../database/docs/books/digant-bhag-1.nightly.epub"
+    "file": "https://drive.google.com/file/d/1FaowrXT-9RtC9HenHUrQOK-0D3CbeNVp/view?usp=drivesdk"
   },
   {
     "id": 31,
