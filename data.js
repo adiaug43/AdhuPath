@@ -58,8 +58,8 @@ const ADHUPATH_DATA = [
     "author": "राज्य शिक्षा-शोध एवं प्रशिक्षण परिषद, बिहार",
     "language": "hi",
     "format": "epub",
-    "cover": "https://drive.google.com/file/d/1kiTu7pQeWefJW0ny5XTQvkoflb9fLvMa/view?usp=drivesdk",
-    "file": "https://drive.google.com/file/d/1FaowrXT-9RtC9HenHUrQOK-0D3CbeNVp/view?usp=drivesdk"
+    "cover": "assets/books/digant-bhag-1.nightly.jpg",
+    "file": "assets/books/digant-bhag-1.nightly.epub"
   },
   {
     "id": 31,
